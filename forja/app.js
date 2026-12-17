@@ -1,7 +1,7 @@
 import { db } from './db.js';
 import { BUILTIN, MUSCLES, EQUIPMENT } from './exercises.js';
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300];
 
 // ---------- Estado ----------
@@ -93,13 +93,20 @@ async function load() {
   const [exercises, routines, workouts, settings, active] = await Promise.all([
     db.getAll('exercises'), db.getAll('routines'), db.getAll('workouts'), db.get('meta', 'settings'), db.get('meta', 'active'),
   ]);
-  S.exercises = exercises;
-  const have = new Set(exercises.map((e) => e.id));
-  const missing = BUILTIN.filter((e) => !have.has(e.id));
-  if (missing.length) {
-    await db.putMany('exercises', missing);
-    S.exercises.push(...missing);
+  // Sincroniza la biblioteca incluida (nombres, fotos, nuevos ejercicios) sin perder el descanso elegido.
+  const stored = new Map(exercises.map((e) => [e.id, e]));
+  const changed = [];
+  for (const b of BUILTIN) {
+    const cur = stored.get(b.id);
+    if (!cur) { const n = { ...b }; stored.set(b.id, n); changed.push(n); continue; }
+    if (cur.custom) continue;
+    if (['name', 'muscle', 'equipment', 'type', 'img'].some((k) => cur[k] !== b[k])) {
+      Object.assign(cur, { name: b.name, muscle: b.muscle, equipment: b.equipment, type: b.type, img: b.img });
+      changed.push(cur);
+    }
   }
+  if (changed.length) await db.putMany('exercises', changed);
+  S.exercises = [...stored.values()];
   S.routines = routines;
   S.workouts = workouts;
   if (settings) Object.assign(S.settings, settings);
@@ -206,6 +213,11 @@ const I = {
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   trophy: '<svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>',
 };
+function thumb(exId, cls = 'thumb') {
+  const e = exMap.get(exId);
+  if (e?.img) return `<span class="${cls}"><img src="${e.img}" alt="" loading="lazy" decoding="async"></span>`;
+  return `<span class="${cls} ph" aria-hidden="true">${esc((e?.muscle || '?').slice(0, 3).toUpperCase())}</span>`;
+}
 const icon = (n, cls = 'ic') => `<span class="${cls}" aria-hidden="true">${I[n]}</span>`;
 
 // ---------- Render principal ----------
@@ -280,7 +292,7 @@ function tabTrain() {
 function screenRoutine(sc) {
   const r = sc.draft;
   const exs = r.exercises.map((e, ei) => `<div class="card ex-card">
-    <div class="ex-head"><b>${esc(exName(e.exerciseId))}</b>
+    <div class="ex-head">${thumb(e.exerciseId)}<b class="ex-title">${esc(exName(e.exerciseId))}</b>
       <div class="ex-tools">
         <button class="icon-btn" data-a="rMoveEx" data-ei="${ei}" data-d="-1" ${ei === 0 ? 'disabled' : ''} aria-label="Subir">${icon('up')}</button>
         <button class="icon-btn" data-a="rMoveEx" data-ei="${ei}" data-d="1" ${ei === r.exercises.length - 1 ? 'disabled' : ''} aria-label="Bajar">${icon('down')}</button>
@@ -322,7 +334,7 @@ function pickerList(sc) {
   if (!list.length) return '<div class="empty">No hay ejercicios con ese filtro.</div>';
   return list.map((e) => {
     const n = sc.sel.indexOf(e.id);
-    return `<button class="ex-row ${n >= 0 ? 'sel' : ''}" data-a="pickToggle" data-id="${e.id}"><span><b>${esc(e.name)}</b><small class="muted">${esc(e.muscle)} · ${esc(e.equipment)}${e.custom ? ' · Propio' : ''}</small></span><span class="pick-mark">${n >= 0 ? n + 1 : ''}</span></button>`;
+    return `<button class="ex-row ${n >= 0 ? 'sel' : ''}" data-a="pickToggle" data-id="${e.id}">${thumb(e.id)}<span class="ex-txt"><b>${esc(e.name)}</b><small class="muted">${esc(e.muscle)} · ${esc(e.equipment)}${e.custom ? ' · Propio' : ''}</small></span><span class="pick-mark">${n >= 0 ? n + 1 : ''}</span></button>`;
   }).join('');
 }
 function screenPicker(sc) {
@@ -379,7 +391,7 @@ function screenWorkout(sc) {
       </div>`;
     }).join('');
     return `<div class="card ex-card">
-      <div class="ex-head"><button class="ex-name" data-a="openExDetail" data-id="${e.exerciseId}">${esc(exName(e.exerciseId))}</button>
+      <div class="ex-head"><button class="ex-name" data-a="openExDetail" data-id="${e.exerciseId}">${thumb(e.exerciseId)}<span>${esc(exName(e.exerciseId))}</span></button>
         <div class="ex-tools">
           <button class="icon-btn" data-a="wMoveEx" data-ei="${ei}" data-d="-1" ${ei === 0 ? 'disabled' : ''} aria-label="Subir">${icon('up')}</button>
           <button class="icon-btn" data-a="wMoveEx" data-ei="${ei}" data-d="1" ${ei === w.exercises.length - 1 ? 'disabled' : ''} aria-label="Bajar">${icon('down')}</button>
@@ -387,7 +399,7 @@ function screenWorkout(sc) {
         </div></div>
       <textarea class="notes" rows="1" placeholder="Notas del ejercicio" data-in="exNotes" data-ei="${ei}">${esc(e.notes || '')}</textarea>
       ${edit ? '' : restSelect(e.exerciseId, `data-id="${e.exerciseId}"`)}
-      <div class="set-grid w-grid head"><span>Serie</span><span>Anterior</span><span>kg</span><span>Reps</span><span>✓</span></div>
+      <div class="set-grid w-grid head"><span>Nº</span><span>Anterior</span><span>kg</span><span>Reps</span><span>✓</span></div>
       ${rows}
       <div class="row2"><button class="btn ghost" data-a="addSet" data-ei="${ei}">${icon('plus')}Serie</button><button class="btn ghost" data-a="delLastSet" data-ei="${ei}" ${e.sets.length ? '' : 'disabled'}>Quitar serie</button></div>
     </div>`;
@@ -435,7 +447,7 @@ function screenSummary(sc) {
 function workoutDetailList(w) {
   return w.exercises.map((e) => {
     const sets = e.sets.filter(validDone);
-    return `<div class="card"><button class="ex-name" data-a="openExDetail" data-id="${e.exerciseId}">${esc(exName(e.exerciseId))}</button>
+    return `<div class="card"><button class="ex-name" data-a="openExDetail" data-id="${e.exerciseId}">${thumb(e.exerciseId)}<span>${esc(exName(e.exerciseId))}</span></button>
       ${e.notes ? `<p class="note">${esc(e.notes)}</p>` : ''}
       ${sets.length ? sets.map((s, i) => `<div class="kv"><span class="muted">Serie ${i + 1}</span><span>${fmtKg(s.w || 0)} kg × ${s.r}</span></div>`).join('') : '<div class="muted small">Sin series completadas</div>'}
     </div>`;
@@ -488,7 +500,7 @@ function libList() {
   const counts = new Map();
   for (const w of S.workouts) for (const id of new Set(w.exercises.map((e) => e.exerciseId))) counts.set(id, (counts.get(id) || 0) + 1);
   if (!list.length) return '<div class="empty">No hay ejercicios con ese filtro.</div>';
-  return list.map((e) => `<button class="ex-row" data-a="openExDetail" data-id="${e.id}"><span><b>${esc(e.name)}</b><small class="muted">${esc(e.muscle)} · ${esc(e.equipment)}${e.custom ? ' · Propio' : ''}</small></span><span class="muted small">${counts.get(e.id) ? `${counts.get(e.id)} ${counts.get(e.id) === 1 ? 'vez' : 'veces'}` : ''}</span></button>`).join('');
+  return list.map((e) => `<button class="ex-row" data-a="openExDetail" data-id="${e.id}">${thumb(e.id)}<span class="ex-txt"><b>${esc(e.name)}</b><small class="muted">${esc(e.muscle)} · ${esc(e.equipment)}${e.custom ? ' · Propio' : ''}</small></span><span class="muted small">${counts.get(e.id) ? `${counts.get(e.id)} ${counts.get(e.id) === 1 ? 'vez' : 'veces'}` : ''}</span></button>`).join('');
 }
 function recordsList() {
   const rows = [];
@@ -500,7 +512,7 @@ function recordsList() {
   if (!rows.length) return '<div class="empty">Aún no hay récords. Aparecerán cuando registres entrenos.</div>';
   rows.sort((a, b) => b.last - a.last);
   return rows.map(({ e, r }) => `<button class="card rec" data-a="openExDetail" data-id="${e.id}">
-    <b>${esc(e.name)}</b>
+    <div class="rec-head">${thumb(e.id)}<b>${esc(e.name)}</b></div>
     <div class="rec-grid">
       <span><small class="muted">Peso máx.</small>${fmtKg(r.maxW)} kg × ${r.maxWR}</span>
       <span><small class="muted">1RM est.</small>${r.e1 != null ? `${fmtKg(Math.round(r.e1 * 10) / 10)} kg` : '–'}</span>
@@ -555,6 +567,7 @@ function screenExDetail(sc) {
   const metrics = [['maxW', 'Peso máx.'], ['e1', '1RM est.'], ['vol', 'Volumen']];
   return `${bar(esc(e.name), backBtn(), e.custom ? `<button class="btn-txt" data-a="editExercise" data-id="${e.id}">Editar</button>` : '', `${esc(e.muscle)} · ${esc(e.equipment)}`)}
   <main class="scroll pad">
+    ${e.img ? `<figure class="ex-figure"><img src="${e.img}" alt="Posición inicial y final de ${esc(e.name)}"><figcaption class="muted">Posición inicial y final · Ilustración: Everkinetic, CC BY-SA 4.0</figcaption></figure>` : ''}
     <div class="seg">${metrics.map(([k, l]) => `<button class="${metric === k ? 'on' : ''}" data-a="metric" data-v="${k}">${l}</button>`).join('')}</div>
     <div class="card chart-card">${chartSVG(points, 'kg')}</div>
     ${metric === 'e1' ? '<p class="muted small">1RM estimado con la fórmula de Epley, solo con series de 10 repeticiones o menos.</p>' : ''}
@@ -603,6 +616,7 @@ function tabSettings() {
     <div class="card small">
       <p><b>Forja</b> · versión ${APP_VERSION}</p>
       <p class="muted">1RM estimado: fórmula de Epley (1985), 1RM = peso × (1 + reps/30). Se calcula solo con series de 10 repeticiones o menos, porque las estimaciones son más precisas con pocas repeticiones (Reynolds et al., J Strength Cond Res, 2006).</p>
+      <p class="muted">Ilustraciones de ejercicios: proyecto Everkinetic (everkinetic.com), creado por Greg Priday, con licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Se han recortado, unido y reducido; las imágenes adaptadas se comparten con la misma licencia.</p>
       <p class="muted">Descanso: ACSM Position Stand, “Progression Models in Resistance Training for Healthy Adults”, Med Sci Sports Exerc, 2009.</p>
     </div>
   </main>`;
@@ -1136,8 +1150,25 @@ function registerSW() {
     });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
+  // Solo recarga cuando se acepta una actualización (no la primera vez que se instala).
+  const hadController = !!navigator.serviceWorker.controller;
   let reloading = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloading) { reloading = true; location.reload(); } });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloading) { reloading = true; location.reload(); } });
+}
+
+// Descarga en segundo plano las fotos que falten para que también se vean sin conexión.
+const IMG_CACHE = 'forja-img-1';
+async function warmImages() {
+  if (!('caches' in window) || !navigator.onLine) return;
+  try {
+    const cache = await caches.open(IMG_CACHE);
+    for (const e of S.exercises) {
+      if (!e.img || (await cache.match(e.img))) continue;
+      const r = await fetch(e.img);
+      if (r.ok) await cache.put(e.img, r);
+      await new Promise((ok) => setTimeout(ok, 20));
+    }
+  } catch { /* se reintentará la próxima vez */ }
 }
 
 // ---------- Arranque ----------
@@ -1152,5 +1183,6 @@ function registerSW() {
   render(true);
   requestPersistence().then(() => { if (!top() && S.tab === 'settings') render(); });
   registerSW();
+  setTimeout(warmImages, 4000);
   matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', applyTheme);
 })();

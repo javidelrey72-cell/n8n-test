@@ -1,0 +1,8 @@
+Ilustraciones de ejercicios adaptadas del proyecto Everkinetic
+(https://github.com/everkinetic/data, basado en everkinetic.com, creado por Greg Priday).
+
+Licencia: Creative Commons Atribución-CompartirIgual 4.0 Internacional (CC BY-SA 4.0)
+https://creativecommons.org/licenses/by-sa/4.0/deed.es
+
+Cambios: se han recortado, unido (posición inicial y final) y reducido a WebP.
+Estas imágenes adaptadas se distribuyen con la misma licencia CC BY-SA 4.0.

@@ -1,6 +1,8 @@
 // Biblioteca de ejercicios precargada. id estable para no perder el historial.
+import { EK_IMG, EK_NEW } from './exercises-ek.js';
+
 export const MUSCLES = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Antebrazo', 'Cuádriceps', 'Isquios', 'Glúteos', 'Gemelos', 'Abdomen', 'Cuerpo completo'];
-export const EQUIPMENT = ['Barra', 'Mancuernas', 'Máquina', 'Polea', 'Peso corporal', 'Barra Z', 'Multipower', 'Kettlebell', 'Otro'];
+export const EQUIPMENT = ['Barra', 'Mancuernas', 'Máquina', 'Polea', 'Peso corporal', 'Barra Z', 'Multipower', 'Kettlebell', 'Banda elástica', 'Otro'];
 
 const B = 'Barra', M = 'Mancuernas', MQ = 'Máquina', P = 'Polea', PC = 'Peso corporal', Z = 'Barra Z', SM = 'Multipower', K = 'Kettlebell', O = 'Otro';
 const C = 'compuesto', A = 'aislamiento';
@@ -104,4 +106,7 @@ const RAW = [
   ['thruster', 'Thruster', 'Cuerpo completo', B, C],
 ];
 
-export const BUILTIN = RAW.map(([id, name, muscle, equipment, type]) => ({ id, name, muscle, equipment, type, rest: null, custom: false }));
+export const BUILTIN = [
+  ...RAW.map(([id, name, muscle, equipment, type]) => ({ id, name, muscle, equipment, type, img: EK_IMG[id] ?? null, rest: null, custom: false })),
+  ...EK_NEW.map((e) => ({ ...e, rest: null, custom: false })),
+];

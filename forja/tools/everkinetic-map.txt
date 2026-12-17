@@ -1,0 +1,252 @@
+# id_everkinetic|id_existente|nombre|grupo|material|tipo(c/a)
+0042|press-banca|Press de banca|Pecho|Barra|c
+0043|press-inclinado-barra|Press inclinado con barra|Pecho|Barra|c
+0051|press-declinado-barra|Press declinado con barra|Pecho|Barra|c
+0055|press-banca-mancuernas|Press de banca con mancuernas|Pecho|Mancuernas|c
+0061|press-inclinado-mancuernas|Press inclinado con mancuernas|Pecho|Mancuernas|c
+0078|press-banca-multipower|Press de banca en multipower|Pecho|Multipower|c
+0066|press-pecho-maquina|Press de pecho en máquina|Pecho|Máquina|c
+0056|aperturas-mancuernas|Aperturas con mancuernas|Pecho|Mancuernas|a
+0048|cruces-polea|Cruces en polea|Pecho|Polea|a
+0054|fondos-paralelas|Fondos en paralelas|Pecho|Peso corporal|c
+0077|flexiones|Flexiones|Pecho|Peso corporal|c
+0087|dominadas|Dominadas|Espalda|Peso corporal|c
+0096|jalon-estrecho|Jalón agarre estrecho|Espalda|Polea|c
+0025|remo-polea-baja|Remo en polea baja|Espalda|Polea|c
+0029|remo-t|Remo en T|Espalda|Barra|c
+0099|peso-muerto|Peso muerto|Espalda|Barra|c
+0092|pullover-polea|Pull-over en polea|Espalda|Polea|a
+0103|hiperextensiones|Hiperextensiones lumbares|Espalda|Peso corporal|a
+0005|encogimientos|Encogimientos con mancuernas|Espalda|Mancuernas|a
+0018|elevaciones-laterales|Elevaciones laterales|Hombros|Mancuernas|a
+0033|elevaciones-frontales|Elevaciones frontales|Hombros|Mancuernas|a
+0032|pajaros|Pájaros (deltoides posterior)|Hombros|Mancuernas|a
+0014|remo-menton|Remo al mentón|Hombros|Barra|c
+0211|curl-barra|Curl con barra|Bíceps|Barra|a
+0226|curl-barra-z|Curl con barra Z|Bíceps|Barra Z|a
+0224|curl-mancuernas|Curl con mancuernas|Bíceps|Mancuernas|a
+0227|curl-martillo|Curl martillo|Bíceps|Mancuernas|a
+0214|curl-inclinado|Curl inclinado con mancuernas|Bíceps|Mancuernas|a
+0239|curl-predicador|Curl predicador (Scott)|Bíceps|Barra Z|a
+0212|curl-polea|Curl en polea|Bíceps|Polea|a
+0220|curl-concentrado|Curl concentrado|Bíceps|Mancuernas|a
+0183|press-frances|Press francés|Tríceps|Barra Z|a
+0205|extension-polea|Extensión de tríceps en polea|Tríceps|Polea|a
+0206|extension-cuerda|Extensión de tríceps con cuerda|Tríceps|Polea|a
+0191|extension-tras-nuca|Extensión tras nuca con mancuerna|Tríceps|Mancuernas|a
+0049|press-cerrado|Press de banca agarre cerrado|Tríceps|Barra|c
+0204|patada-triceps|Patada de tríceps|Tríceps|Mancuernas|a
+0162|fondos-banco|Fondos en banco|Tríceps|Peso corporal|a
+0122|sentadilla|Sentadilla con barra|Cuádriceps|Barra|c
+0138|sentadilla-frontal|Sentadilla frontal|Cuádriceps|Barra|c
+0124|sentadilla-multipower|Sentadilla en multipower|Cuádriceps|Multipower|c
+0123|sentadilla-hack|Sentadilla hack|Cuádriceps|Máquina|c
+0127|prensa|Prensa de piernas|Cuádriceps|Máquina|c
+0142|extension-cuadriceps|Extensión de cuádriceps|Cuádriceps|Máquina|a
+0115|zancadas|Zancadas con mancuernas|Cuádriceps|Mancuernas|c
+0118|peso-muerto-rumano|Peso muerto rumano|Isquios|Barra|c
+0117|curl-femoral-tumbado|Curl femoral tumbado|Isquios|Máquina|a
+0119|curl-femoral-sentado|Curl femoral sentado|Isquios|Máquina|a
+0101|buenos-dias|Buenos días|Isquios|Barra|c
+0109|puente-gluteo|Puente de glúteo|Glúteos|Peso corporal|a
+0112|patada-gluteo-polea|Patada de glúteo en polea|Glúteos|Polea|a
+0156|abduccion-maquina|Abducción en máquina|Glúteos|Máquina|a
+0157|aduccion-maquina|Aducción en máquina|Glúteos|Máquina|a
+0282|gemelos-pie|Elevación de gemelos de pie|Gemelos|Máquina|a
+0279|gemelos-sentado|Elevación de gemelos sentado|Gemelos|Máquina|a
+0273|gemelos-prensa|Gemelos en prensa|Gemelos|Máquina|a
+0291|crunch|Crunch abdominal|Abdomen|Peso corporal|a
+0288|crunch-polea|Crunch en polea|Abdomen|Polea|a
+0286|rueda-abdominal|Rueda abdominal de rodillas con barra|Abdomen|Barra|a
+# --- Nuevos ---
+0203||Press Tate con mancuernas|Tríceps|Mancuernas|a
+0004||Press militar sentado con barra|Hombros|Barra|c
+0008||Elevaciones frontales en polea|Hombros|Polea|a
+0009||Encogimientos en polea|Espalda|Polea|a
+0013||Remo al mentón en multipower|Hombros|Multipower|c
+0015||Remo al mentón en polea|Hombros|Polea|c
+0016||Remo al mentón con mancuernas|Hombros|Mancuernas|c
+0017||Elevaciones posteriores en polea inclinado|Hombros|Polea|a
+0021||Elevaciones de piernas en banco|Abdomen|Peso corporal|a
+0022||Remo de deltoides posterior en multipower|Hombros|Multipower|a
+0023||Elevaciones posteriores tumbado en banco|Hombros|Mancuernas|a
+0024||Remo de deltoides posterior con mancuerna|Hombros|Mancuernas|a
+0026||Remo con barra agarre supino|Espalda|Barra|c
+0028||Remo de deltoides posterior con barra|Hombros|Barra|a
+0030||Encogimientos con barra|Espalda|Barra|a
+0031||Press de hombro inclinado con mancuernas|Hombros|Mancuernas|c
+0034||Rotación interna en polea|Hombros|Polea|a
+0035||Elevaciones posteriores sentado en polea|Hombros|Polea|a
+0037||Elevación posterior a una mano tumbado|Hombros|Mancuernas|a
+0038||Press de hombro a una mano con mancuerna|Hombros|Mancuernas|c
+0039||Remo al mentón a una mano|Hombros|Mancuernas|c
+0041||Encogimientos en multipower|Espalda|Multipower|a
+0044||Press inclinado con bandas|Pecho|Banda elástica|c
+0045||Pull-over con barra brazos flexionados|Pecho|Barra|a
+0046||Pull-over con mancuerna brazos flexionados|Pecho|Mancuernas|a
+0050||Cruces con bandas|Pecho|Banda elástica|a
+0052||Press declinado con mancuernas|Pecho|Mancuernas|c
+0053||Aperturas declinadas con mancuernas|Pecho|Mancuernas|a
+0057||Aperturas en polea en banco plano|Pecho|Polea|a
+0058||Elevación frontal y pull-over con barra|Pecho|Barra|a
+0059||Press inclinado agarre neutro con mancuernas|Pecho|Mancuernas|c
+0060||Aperturas inclinadas en polea|Pecho|Polea|a
+0062||Aperturas inclinadas con mancuernas|Pecho|Mancuernas|a
+0063||Aperturas inclinadas con giro|Pecho|Mancuernas|a
+0064||Pull-over declinado con barra agarre ancho|Pecho|Barra|a
+0067||Press de banca al cuello|Pecho|Barra|c
+0068||Press de banca a una mano con mancuerna|Pecho|Mancuernas|c
+0069||Flexiones en bosu|Pecho|Otro|c
+0070||Press en suelo a una mano con barra|Pecho|Barra|c
+0071||Aperturas a una mano en banco plano|Pecho|Mancuernas|a
+0072||Flexiones asimétricas en bosu|Pecho|Otro|c
+0075||Flexiones con pies elevados|Pecho|Peso corporal|c
+0076||Flexiones con pies en fitball|Pecho|Otro|c
+0079||Pull-over con mancuerna brazos estirados|Pecho|Mancuernas|a
+0081||Press inclinado en multipower|Pecho|Multipower|c
+0082||Press de banca agarre ancho|Pecho|Barra|c
+0083||Press declinado agarre ancho|Pecho|Barra|c
+0085||Press declinado en máquina|Pecho|Máquina|c
+0086||Remo invertido (australiano)|Espalda|Peso corporal|c
+0090||Dominadas agarre neutro estrecho|Espalda|Peso corporal|c
+0091||Dominadas agarre ancho|Espalda|Peso corporal|c
+0093||Jalón al pecho agarre supino|Espalda|Polea|c
+0094||Remo de pie con bandas|Espalda|Banda elástica|c
+0098||Pull-over en fitball con mancuerna|Espalda|Mancuernas|a
+0100||Peso muerto en multipower|Espalda|Multipower|c
+0102||Buenos días en multipower|Isquios|Multipower|c
+0104||Extensión lumbar en fitball|Espalda|Otro|a
+0105||Superman|Espalda|Peso corporal|a
+0107||Peso muerto con mancuernas|Espalda|Mancuernas|c
+0111||Elevación de pierna a cuatro patas|Glúteos|Peso corporal|a
+0114||Zancadas con barra|Cuádriceps|Barra|c
+0116||Patadas de tijera (flutter kicks)|Abdomen|Peso corporal|a
+0120||Curl femoral de pie|Isquios|Máquina|a
+0121||Zancadas caminando|Cuádriceps|Mancuernas|c
+0125||Sentadilla hack con barra|Cuádriceps|Barra|c
+0126||Sentadilla hack en multipower|Cuádriceps|Multipower|c
+0128||Zancadas hacia atrás con barra|Cuádriceps|Barra|c
+0129||Zancadas hacia atrás con mancuernas|Cuádriceps|Mancuernas|c
+0130||Sentadilla con mancuernas|Cuádriceps|Mancuernas|c
+0131||Sentadilla lateral con barra|Cuádriceps|Barra|c
+0132||Sentadilla a una pierna con barra|Cuádriceps|Barra|c
+0133||Sentadilla al banco con barra|Cuádriceps|Barra|c
+0134||Subidas al banco con barra|Cuádriceps|Barra|c
+0135||Aducción de cadera en polea|Glúteos|Polea|a
+0136||Sentadilla al banco con mancuernas|Cuádriceps|Mancuernas|c
+0137||Subidas al banco con mancuernas|Cuádriceps|Mancuernas|c
+0139||Sentadilla frontal al banco|Cuádriceps|Barra|c
+0140||Cruz de hierro con mancuernas|Cuádriceps|Mancuernas|c
+0141||Sentadilla Jefferson|Cuádriceps|Barra|c
+0143||Prensa de piernas pies juntos|Cuádriceps|Máquina|c
+0144||Sentadilla tumbado en máquina|Cuádriceps|Máquina|c
+0145||Sentadilla hack pies juntos|Cuádriceps|Máquina|c
+0146||Sentadilla con barra pies juntos|Cuádriceps|Barra|c
+0147||Sentadilla a una pierna con barra (pistol)|Cuádriceps|Barra|c
+0148||Arrancada a una mano con barra|Cuerpo completo|Barra|c
+0150||Peso muerto lateral a una mano|Cuerpo completo|Barra|c
+0151||Sentadilla overhead con barra|Cuádriceps|Barra|c
+0152||Sentadilla sumo con mancuerna|Cuádriceps|Mancuernas|c
+0154||Sentadilla explosiva con barra|Cuádriceps|Barra|c
+0155||Sentadilla con bandas|Cuádriceps|Banda elástica|c
+0158||Sentadilla sissy con disco|Cuádriceps|Otro|a
+0160||Sentadilla con barra pies abiertos|Cuádriceps|Barra|c
+0161||Sentadilla Zercher|Cuádriceps|Barra|c
+0163||Extensión de tríceps en polea inclinado|Tríceps|Polea|a
+0164||Extensión de tríceps en polea en banco inclinado|Tríceps|Polea|a
+0165||Extensión de tríceps tumbado en polea|Tríceps|Polea|a
+0166||Extensión de tríceps a una mano en polea|Tríceps|Polea|a
+0168||Press cerrado declinado a rompecráneos|Tríceps|Barra|c
+0169||Extensión de tríceps declinado con mancuerna|Tríceps|Mancuernas|a
+0170||Extensión de tríceps declinado con barra Z|Tríceps|Barra Z|a
+0171||Fondos de tríceps en máquina|Tríceps|Máquina|c
+0172||Fondos de tríceps|Tríceps|Peso corporal|c
+0173||Extensión de tríceps a una mano con mancuerna|Tríceps|Mancuernas|a
+0174||Extensión de tríceps inclinado con barra|Tríceps|Barra|a
+0175||Press JM|Tríceps|Barra|c
+0176||Extensión de tríceps de rodillas en polea a una mano|Tríceps|Polea|a
+0177||Extensión de tríceps de rodillas en polea|Tríceps|Polea|a
+0178||Extensión de tríceps en polea baja|Tríceps|Polea|a
+0179||Extensión de tríceps tras la cabeza con barra tumbado|Tríceps|Barra|a
+0180||Press de tríceps a la barbilla con barra|Tríceps|Barra|a
+0181||Extensión de tríceps tumbado con mancuernas|Tríceps|Mancuernas|a
+0182||Extensión de tríceps cruzada tumbado|Tríceps|Mancuernas|a
+0184||Extensión de tríceps tumbado con una mancuerna|Tríceps|Mancuernas|a
+0185||Extensión inversa de tríceps con barra|Tríceps|Barra|a
+0186||Extensión de tríceps a una mano en pronación|Tríceps|Mancuernas|a
+0187||Extensión de tríceps a una mano en supinación|Tríceps|Mancuernas|a
+0188||Flexiones diamante (cerradas)|Tríceps|Peso corporal|c
+0189||Extensión de tríceps en polea agarre supino|Tríceps|Polea|a
+0190||Press de banca agarre inverso|Tríceps|Barra|c
+0192||Extensión de tríceps sentado con una mancuerna a dos manos|Tríceps|Mancuernas|a
+0193||Extensión de tríceps sentado con barra|Tríceps|Barra|a
+0194||Press de tríceps sentado con mancuerna|Tríceps|Mancuernas|a
+0195||Press cerrado en multipower|Tríceps|Multipower|c
+0196||Patada de tríceps inclinado a una mano|Tríceps|Mancuernas|a
+0197||Extensión de tríceps inclinado a dos manos|Tríceps|Mancuernas|a
+0198||Extensión de tríceps de pie con mancuerna|Tríceps|Mancuernas|a
+0199||Extensión de tríceps a una mano en polea baja|Tríceps|Polea|a
+0201||Extensión de tríceps de pie con barra|Tríceps|Barra|a
+0202||Extensión de tríceps con toalla|Tríceps|Peso corporal|a
+0207||Extensión de tríceps en polea con barra V|Tríceps|Polea|a
+0208||Inclinación lateral con peso en fitball|Abdomen|Otro|a
+0209||Extensión de tríceps en banco inclinado con mancuerna|Tríceps|Mancuernas|a
+0210||Extensión de tríceps en máquina|Tríceps|Máquina|a
+0213||Curl martillo alterno|Bíceps|Mancuernas|a
+0215||Curl tumbado en banco inclinado con barra|Bíceps|Barra|a
+0216||Curl martillo en polea con cuerda|Bíceps|Polea|a
+0217||Curl predicador en polea|Bíceps|Polea|a
+0218||Curl con barra Z agarre cerrado|Bíceps|Barra Z|a
+0219||Curl con barra agarre cerrado|Bíceps|Barra|a
+0221||Curl martillo cruzado|Bíceps|Mancuernas|a
+0222||Curl arrastre (drag curl) con barra|Bíceps|Barra|a
+0223||Curl alterno con mancuernas|Bíceps|Mancuernas|a
+0225||Curl boca abajo en banco inclinado|Bíceps|Mancuernas|a
+0228||Curl inclinado con giro de muñeca|Bíceps|Mancuernas|a
+0229||Curl en polea alta|Bíceps|Polea|a
+0231||Curl inclinado con brazos abiertos|Bíceps|Mancuernas|a
+0232||Curl tumbado en polea|Bíceps|Polea|a
+0233||Curl tumbado en polea agarre cerrado|Bíceps|Polea|a
+0234||Curl tumbado en banco alto con barra|Bíceps|Barra|a
+0235||Curl tumbado boca arriba con mancuernas|Bíceps|Mancuernas|a
+0236||Curl predicador en máquina|Bíceps|Máquina|a
+0237||Curl predicador a una mano|Bíceps|Mancuernas|a
+0238||Curl en polea por encima de la cabeza|Bíceps|Polea|a
+0240||Curl martillo en predicador|Bíceps|Mancuernas|a
+0241||Curl invertido con disco|Bíceps|Otro|a
+0242||Curl concentrado sentado con barra|Bíceps|Barra|a
+0243||Curl sentado con mancuernas|Bíceps|Mancuernas|a
+0244||Curl sentado con brazos abiertos|Bíceps|Mancuernas|a
+0245||Curl araña con barra|Bíceps|Barra|a
+0246||Curl de pie con brazos abiertos|Bíceps|Mancuernas|a
+0247||Curl a una mano en polea|Bíceps|Polea|a
+0248||Curl a una mano sobre banco inclinado|Bíceps|Mancuernas|a
+0249||Curl predicador con mancuernas|Bíceps|Mancuernas|a
+0250||Curl con barra agarre ancho|Bíceps|Barra|a
+0251||Curl Zottman|Bíceps|Mancuernas|a
+0252||Curl Zottman en predicador|Bíceps|Mancuernas|a
+0253||Curl de bíceps en máquina|Bíceps|Máquina|a
+0254||Curl a una mano con barra|Bíceps|Barra|a
+0256||Sentadilla con curl de bíceps|Cuerpo completo|Mancuernas|c
+0257||Curl invertido con mancuernas|Bíceps|Mancuernas|a
+0259||Peso muerto con curl de bíceps|Cuerpo completo|Barra|c
+0261||Curl de bíceps con banda|Bíceps|Banda elástica|a
+0264||Zancada lateral con curl de bíceps|Cuerpo completo|Mancuernas|c
+0265||Zancada con curl de bíceps|Cuerpo completo|Mancuernas|c
+0272||Gemelos sentado con barra|Gemelos|Barra|a
+0274||Elevación de gemelos con banda|Gemelos|Banda elástica|a
+0275||Gemelos tipo burro|Gemelos|Peso corporal|a
+0276||Gemelos sentado a una pierna con mancuerna|Gemelos|Mancuernas|a
+0278||Gemelos de pie con balanceo con barra|Gemelos|Barra|a
+0280||Gemelos inversos en multipower|Gemelos|Multipower|a
+0281||Gemelos de pie con barra|Gemelos|Barra|a
+0284||Crunch bicicleta|Abdomen|Peso corporal|a
+0285||Rueda abdominal de pie con barra|Abdomen|Barra|a
+0287||Elevación de cadera con rodillas flexionadas|Abdomen|Peso corporal|a
+0289||Crunch cruzado|Abdomen|Peso corporal|a
+0290||Crunch con piernas en fitball|Abdomen|Otro|a
+0292||Crunch declinado|Abdomen|Peso corporal|a
+0293||Crunch oblicuo declinado|Abdomen|Peso corporal|a
+0294||Inclinación lateral con mancuerna|Abdomen|Mancuernas|a
+0295||Crunch en fitball|Abdomen|Otro|a
+0296||Encogimiento de rodillas en fitball|Abdomen|Otro|a
