@@ -2,8 +2,9 @@ import { db } from './db.js';
 import { BUILTIN, MUSCLES, EQUIPMENT } from './exercises.js';
 import { convertHevy } from './hevy-import.js';
 import { search, byId, stems, stem, words, MIN_SCORE } from './coach.js';
+import { isNative, keepAwake, vibrate as nativeVibrate, syncRestNotification, shareJSON, statusBar } from './native.js';
 
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.8.0';
 const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300];
 
 // ---------- Estado ----------
@@ -135,6 +136,7 @@ function applyTheme() {
   const dark = t === 'dark' || (t === 'system' && !matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0F0F10' : '#F4F4F3');
+  statusBar(dark ? 'dark' : 'light');
 }
 
 // ---------- Cálculos ----------
@@ -252,6 +254,7 @@ function render(navigated = false) {
   if (heat) { const t = heat.querySelector('.hc.today'); heat.scrollLeft = t ? t.parentElement.offsetLeft - heat.clientWidth + 60 : heat.scrollWidth; }
   updateClocks();
   syncWakeLock();
+  syncRestNotification(S.active?.rest?.end, { sound: S.settings.sound });
 }
 
 // ---------- Pantalla encendida durante el entreno ----------
@@ -260,6 +263,7 @@ function render(navigated = false) {
 let wakeLock = null, wakePending = false;
 async function syncWakeLock() {
   const want = !!(S.settings.keepAwake && S.active && document.visibilityState === 'visible');
+  if (isNative) { keepAwake(!!(S.settings.keepAwake && S.active)); return; }
   if (!('wakeLock' in navigator) || wakePending) return;
   wakePending = true;
   try {
@@ -927,7 +931,7 @@ function screenExDetail(sc) {
 // ---------- Pestaña: Ajustes ----------
 function tabSettings() {
   const st = S.settings;
-  const persist = S.persisted === true ? '<span class="status ok">Activado</span> El sistema no borrará tus datos por falta de espacio.' : S.persisted === false ? '<span class="status warn">Pendiente</span> No concedido todavía. En iPhone suele concederse al instalar la app en la pantalla de inicio. Haz copias de seguridad.' : '<span class="status info">Desconocido</span> Este navegador no permite consultarlo. Haz copias de seguridad.';
+  const persist = S.persisted === true ? '<span class="status ok">Activado</span> El sistema no borrará tus datos por falta de espacio.' : S.persisted === false ? `<span class="status warn">Pendiente</span> No concedido todavía.${isNative ? '' : ' En iPhone suele concederse al instalar la app en la pantalla de inicio.'} Haz copias de seguridad.` : '<span class="status info">Desconocido</span> Este navegador no permite consultarlo. Haz copias de seguridad.';
   const lastB = st.lastBackup ? `Última copia: ${fmtDate(st.lastBackup)}` : 'Aún no has hecho ninguna copia.';
   return `${bar('Ajustes')}<main class="scroll pad">
     <h2>Descanso</h2>
@@ -936,13 +940,13 @@ function tabSettings() {
       <p class="muted small">Puedes cambiarlo en cada ejercicio. El valor inicial de 90 s está dentro del rango de 1–2 min que el ACSM (2009) recomienda para cargas de 6–12 repeticiones; para cargas muy pesadas (1–6 reps) recomienda 3–5 min.</p>
       <label class="toggle"><span>Sonido al terminar el descanso</span><input type="checkbox" data-ch="sound" ${st.sound ? 'checked' : ''}></label>
       <label class="toggle"><span>Vibración</span><input type="checkbox" data-ch="vibrate" ${st.vibrate ? 'checked' : ''}></label>
-      <p class="muted small">Safari en iPhone no permite que las apps web vibren; allí se usa sonido y un aviso en pantalla. El sonido solo suena si la app está abierta y el móvil no está en silencio.</p>
+      <p class="muted small">${isNative ? 'Al terminar el descanso te llega una notificación aunque la app esté en segundo plano o el iPhone bloqueado. Si la app está abierta, avisa en pantalla con sonido y vibración. La primera vez iOS te pedirá permiso para las notificaciones.' : 'Safari en iPhone no permite que las apps web vibren; allí se usa sonido y un aviso en pantalla. El sonido solo suena si la app está abierta y el móvil no está en silencio.'}</p>
       <button class="btn block" data-a="testSound">Probar aviso</button>
     </div>
     <h2>Durante el entreno</h2>
     <div class="card">
       <label class="toggle"><span>Mantener la pantalla encendida</span><input type="checkbox" data-ch="keepAwake" ${st.keepAwake ? 'checked' : ''}></label>
-      <p class="muted small">Mientras haya un entreno en curso, el iPhone no se bloquea solo y ves la duración y el descanso en tiempo real. Gasta algo más de batería. Si tu versión de iOS no lo permite, la pantalla se apagará como siempre.</p>
+      <p class="muted small">Mientras haya un entreno en curso, el iPhone no se bloquea solo y ves la duración y el descanso en tiempo real. Gasta algo más de batería.${isNative ? '' : ' Si tu versión de iOS no lo permite, la pantalla se apagará como siempre.'}</p>
     </div>
     <h2>Apariencia</h2>
     <div class="card"><div class="seg">${[['dark', 'Oscuro'], ['light', 'Claro'], ['system', 'Sistema']].map(([k, l]) => `<button class="${st.theme === k ? 'on' : ''}" data-a="theme" data-v="${k}">${l}</button>`).join('')}</div></div>
@@ -1000,7 +1004,7 @@ function beep() {
 }
 function alertRestDone() {
   if (S.settings.sound) beep();
-  if (S.settings.vibrate && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  if (S.settings.vibrate) { if (isNative) nativeVibrate(); else if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
   toast('Descanso terminado');
 }
 function startRest(sec) {
@@ -1478,14 +1482,26 @@ async function exportData() {
   const name = `forja-copia-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
   const blob = new Blob([json], { type: 'application/json' });
   let ok = false;
-  try {
-    const file = new File([blob], name, { type: 'application/json' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'Copia de seguridad de Forja' });
+  if (isNative) {
+    try {
+      const r = await shareJSON(name, json, 'Copia de seguridad de Forja');
+      if (r === 'cancel') return;
       ok = true;
+    } catch (e) {
+      alert(`No se pudo exportar la copia.\n${e?.message || e}`);
+      return;
     }
-  } catch (e) {
-    if (e?.name === 'AbortError') return;
+  }
+  if (!ok) {
+    try {
+      const file = new File([blob], name, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Copia de seguridad de Forja' });
+        ok = true;
+      }
+    } catch (e) {
+      if (e?.name === 'AbortError') return;
+    }
   }
   if (!ok) {
     const a = document.createElement('a');
@@ -1569,7 +1585,8 @@ async function importHevy(input) {
 
 // ---------- Service worker y actualizaciones ----------
 function registerSW() {
-  if (!('serviceWorker' in navigator)) return;
+  // En la app de iPhone los archivos van dentro de la app: no hace falta service worker.
+  if (isNative || !('serviceWorker' in navigator)) return;
   navigator.serviceWorker.register('./sw.js').then((reg) => {
     const offer = (sw) => {
       const b = document.createElement('button');
@@ -1594,7 +1611,7 @@ function registerSW() {
 // Descarga en segundo plano las fotos que falten para que también se vean sin conexión.
 const IMG_CACHE = 'forja-img-1';
 async function warmImages() {
-  if (!('caches' in window) || !navigator.onLine) return;
+  if (isNative || !('caches' in window) || !navigator.onLine) return;
   try {
     const cache = await caches.open(IMG_CACHE);
     for (const e of S.exercises) {
