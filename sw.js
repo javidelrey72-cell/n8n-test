@@ -1,6 +1,6 @@
 // Service worker: guarda la app en caché para que funcione sin conexión.
 // Para publicar una actualización, cambia VERSION.
-const VERSION = 'forja-v1.5.1';
+const VERSION = 'forja-v1.6.0';
 const IMG_CACHE = 'forja-img-1'; // fotos de ejercicios: se conservan entre versiones
 importScripts('./img/ex/list.js');
 const ASSETS = [
@@ -12,6 +12,7 @@ const ASSETS = [
   './exercises.js',
   './exercises-ek.js',
   './hevy-import.js',
+  './coach.js',
   './manifest.webmanifest',
   './icons/icon-v2.svg',
   './icons/icon-192-v2.png',
