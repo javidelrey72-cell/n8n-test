@@ -737,7 +737,7 @@ export const EK_NEW = [
  {
   "id": "ek-0148",
   "name": "Arrancada a una mano con barra",
-  "muscle": "Cuerpo completo",
+  "muscle": "Hombros",
   "equipment": "Barra",
   "type": "compuesto",
   "img": "img/ex/0148.webp"
@@ -745,7 +745,7 @@ export const EK_NEW = [
  {
   "id": "ek-0150",
   "name": "Peso muerto lateral a una mano",
-  "muscle": "Cuerpo completo",
+  "muscle": "Espalda",
   "equipment": "Barra",
   "type": "compuesto",
   "img": "img/ex/0150.webp"
@@ -1409,7 +1409,7 @@ export const EK_NEW = [
  {
   "id": "ek-0256",
   "name": "Sentadilla con curl de bíceps",
-  "muscle": "Cuerpo completo",
+  "muscle": "Cuádriceps",
   "equipment": "Mancuernas",
   "type": "compuesto",
   "img": "img/ex/0256.webp"
@@ -1425,7 +1425,7 @@ export const EK_NEW = [
  {
   "id": "ek-0259",
   "name": "Peso muerto con curl de bíceps",
-  "muscle": "Cuerpo completo",
+  "muscle": "Espalda",
   "equipment": "Barra",
   "type": "compuesto",
   "img": "img/ex/0259.webp"
@@ -1441,7 +1441,7 @@ export const EK_NEW = [
  {
   "id": "ek-0264",
   "name": "Zancada lateral con curl de bíceps",
-  "muscle": "Cuerpo completo",
+  "muscle": "Cuádriceps",
   "equipment": "Mancuernas",
   "type": "compuesto",
   "img": "img/ex/0264.webp"
@@ -1449,7 +1449,7 @@ export const EK_NEW = [
  {
   "id": "ek-0265",
   "name": "Zancada con curl de bíceps",
-  "muscle": "Cuerpo completo",
+  "muscle": "Cuádriceps",
   "equipment": "Mancuernas",
   "type": "compuesto",
   "img": "img/ex/0265.webp"

@@ -189,8 +189,8 @@ const MUSCLE_HINTS = [
   [/tricep|skull|pushdown|kickback|dip/, 'Tríceps'],
   [/calf/, 'Gemelos'],
   [/crunch|ab |abs|sit up|plank|leg raise|oblique|twist|core/, 'Abdomen'],
-  [/glute|hip thrust|abduct|adduct|bridge/, 'Glúteos'],
-  [/squat|leg press|lunge|leg extension|step up|split/, 'Cuádriceps'],
+  [/glute|hip thrust|abduct|adduct|bridge|swing|clean/, 'Glúteos'],
+  [/squat|leg press|lunge|leg extension|step up|split|thruster/, 'Cuádriceps'],
   [/deadlift|row|pull|lat |chin|shrug|back|pulldown/, 'Espalda'],
   [/shoulder|lateral|delt|overhead press|military|raise|face pull|arnold/, 'Hombros'],
   [/bench|chest|fly|push up|pec/, 'Pecho'],
@@ -214,10 +214,11 @@ function guessEquipment(title) {
   for (const [k, v] of EQUIP) if (t.includes(k)) return v;
   return 'Otro';
 }
-function guessMuscle(title) {
+// Grupo muscular principal según el nombre. Si no se reconoce, queda sin asignar ('') para elegirlo a mano.
+export function guessMuscle(title) {
   const t = ` ${norm(title)} `;
   for (const [re, m] of MUSCLE_HINTS) if (re.test(t)) return m;
-  return 'Cuerpo completo';
+  return '';
 }
 function hash(s) {
   let h = 5381;

@@ -143,8 +143,8 @@
 0145||Sentadilla hack pies juntos|Cuádriceps|Máquina|c
 0146||Sentadilla con barra pies juntos|Cuádriceps|Barra|c
 0147||Sentadilla a una pierna con barra (pistol)|Cuádriceps|Barra|c
-0148||Arrancada a una mano con barra|Cuerpo completo|Barra|c
-0150||Peso muerto lateral a una mano|Cuerpo completo|Barra|c
+0148||Arrancada a una mano con barra|Hombros|Barra|c
+0150||Peso muerto lateral a una mano|Espalda|Barra|c
 0151||Sentadilla overhead con barra|Cuádriceps|Barra|c
 0152||Sentadilla sumo con mancuerna|Cuádriceps|Mancuernas|c
 0154||Sentadilla explosiva con barra|Cuádriceps|Barra|c
@@ -227,12 +227,12 @@
 0252||Curl Zottman en predicador|Bíceps|Mancuernas|a
 0253||Curl de bíceps en máquina|Bíceps|Máquina|a
 0254||Curl a una mano con barra|Bíceps|Barra|a
-0256||Sentadilla con curl de bíceps|Cuerpo completo|Mancuernas|c
+0256||Sentadilla con curl de bíceps|Cuádriceps|Mancuernas|c
 0257||Curl invertido con mancuernas|Bíceps|Mancuernas|a
-0259||Peso muerto con curl de bíceps|Cuerpo completo|Barra|c
+0259||Peso muerto con curl de bíceps|Espalda|Barra|c
 0261||Curl de bíceps con banda|Bíceps|Banda elástica|a
-0264||Zancada lateral con curl de bíceps|Cuerpo completo|Mancuernas|c
-0265||Zancada con curl de bíceps|Cuerpo completo|Mancuernas|c
+0264||Zancada lateral con curl de bíceps|Cuádriceps|Mancuernas|c
+0265||Zancada con curl de bíceps|Cuádriceps|Mancuernas|c
 0272||Gemelos sentado con barra|Gemelos|Barra|a
 0274||Elevación de gemelos con banda|Gemelos|Banda elástica|a
 0275||Gemelos tipo burro|Gemelos|Peso corporal|a
