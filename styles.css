@@ -104,6 +104,7 @@ svg { display: block; }
 .bar-t { text-align: center; min-width: 0; }
 .bar h1 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 56vw; font-variant-numeric: tabular-nums; }
 .bar small { display: block; color: var(--muted); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.bar h1 .clock { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
 .has-tabs .bar { grid-template-columns: 1fr auto; padding-top: calc(var(--sat) + 14px); padding-bottom: 10px; padding-left: calc(18px + var(--sal)); border-bottom-color: transparent; }
 .has-tabs .bar-l { display: none; }
 .has-tabs .bar-t { text-align: left; }
