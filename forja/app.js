@@ -3,7 +3,7 @@ import { BUILTIN, MUSCLES, EQUIPMENT } from './exercises.js';
 import { convertHevy } from './hevy-import.js';
 import { search, byId, stems, stem, words, MIN_SCORE } from './coach.js';
 
-const APP_VERSION = '1.6.1';
+const APP_VERSION = '1.7.0';
 const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300];
 
 // ---------- Estado ----------
@@ -11,7 +11,7 @@ const S = {
   exercises: [],
   routines: [],
   workouts: [],
-  settings: { defaultRest: 90, sound: true, vibrate: true, theme: 'dark', lastBackup: null },
+  settings: { defaultRest: 90, sound: true, vibrate: true, keepAwake: true, theme: 'dark', lastBackup: null },
   active: null,
   tab: 'train',
   stack: [],
@@ -92,6 +92,7 @@ window.addEventListener('pagehide', () => { if (S.active) saveActiveNow(); });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && S.active) saveActiveNow();
   if (document.visibilityState === 'visible') checkRestOnReturn();
+  syncWakeLock();
 });
 
 async function load() {
@@ -250,6 +251,26 @@ function render(navigated = false) {
   const heat = app.querySelector('[data-heat="now"]');
   if (heat) { const t = heat.querySelector('.hc.today'); heat.scrollLeft = t ? t.parentElement.offsetLeft - heat.clientWidth + 60 : heat.scrollWidth; }
   updateClocks();
+  syncWakeLock();
+}
+
+// ---------- Pantalla encendida durante el entreno ----------
+// Screen Wake Lock API: evita que el iPhone bloquee la pantalla mientras hay un entreno en curso,
+// para ver la duración y el descanso en tiempo real. Si el sistema no lo permite, no pasa nada.
+let wakeLock = null, wakePending = false;
+async function syncWakeLock() {
+  const want = !!(S.settings.keepAwake && S.active && document.visibilityState === 'visible');
+  if (!('wakeLock' in navigator) || wakePending) return;
+  wakePending = true;
+  try {
+    if (want && !wakeLock) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } else if (!want && wakeLock) {
+      const w = wakeLock; wakeLock = null; await w.release();
+    }
+  } catch { wakeLock = null; }
+  wakePending = false;
 }
 
 function bar(title, left = '', right = '', sub = '') {
@@ -444,7 +465,7 @@ function screenWorkout(sc) {
       <label class="field"><span>Duración (min)</span><input class="num" inputmode="numeric" pattern="[0-9]*" value="${Math.round((w.end - w.start) / 60000)}" data-in="wDur"></label></div>` : '';
   const head = edit
     ? bar('Editar entreno', `<button class="btn-txt" data-a="back">Cancelar</button>`, `<button class="btn-txt strong" data-a="saveEditWorkout">Guardar</button>`)
-    : bar(`<span data-clock="elapsed">0:00</span>`, `<button class="icon-btn" data-a="minimize" aria-label="Minimizar">${icon('down')}</button>`, `<button class="btn primary small-btn" data-a="finishWorkout">Terminar</button>`, `<span data-clock="stats"></span>`);
+    : bar(`<span class="clock" data-clock="elapsed">0:00</span>`, `<button class="icon-btn" data-a="minimize" aria-label="Minimizar">${icon('down')}</button>`, `<button class="btn primary small-btn" data-a="finishWorkout">Terminar</button>`, `Duración · <span data-clock="stats"></span>`);
   const rest = !edit && S.active.rest ? restBar() : '';
   return `${head}<main class="scroll pad ${rest ? 'with-rest' : ''}">
     <label class="field"><span>Nombre del entreno</span><input type="text" value="${esc(w.name)}" data-in="wName" maxlength="60" autocomplete="off"></label>
@@ -918,6 +939,11 @@ function tabSettings() {
       <p class="muted small">Safari en iPhone no permite que las apps web vibren; allí se usa sonido y un aviso en pantalla. El sonido solo suena si la app está abierta y el móvil no está en silencio.</p>
       <button class="btn block" data-a="testSound">Probar aviso</button>
     </div>
+    <h2>Durante el entreno</h2>
+    <div class="card">
+      <label class="toggle"><span>Mantener la pantalla encendida</span><input type="checkbox" data-ch="keepAwake" ${st.keepAwake ? 'checked' : ''}></label>
+      <p class="muted small">Mientras haya un entreno en curso, el iPhone no se bloquea solo y ves la duración y el descanso en tiempo real. Gasta algo más de batería. Si tu versión de iOS no lo permite, la pantalla se apagará como siempre.</p>
+    </div>
     <h2>Apariencia</h2>
     <div class="card"><div class="seg">${[['dark', 'Oscuro'], ['light', 'Claro'], ['system', 'Sistema']].map(([k, l]) => `<button class="${st.theme === k ? 'on' : ''}" data-a="theme" data-v="${k}">${l}</button>`).join('')}</div></div>
     <h2>Tus datos</h2>
@@ -1388,6 +1414,7 @@ const changes = {
   defRest: (el) => { S.settings.defaultRest = Number(el.value); saveSettings(); },
   sound: (el) => { S.settings.sound = el.checked; saveSettings(); },
   vibrate: (el) => { S.settings.vibrate = el.checked; saveSettings(); },
+  keepAwake: (el) => { S.settings.keepAwake = el.checked; saveSettings(); syncWakeLock(); },
   import: (el) => importData(el),
   importHevy: (el) => importHevy(el),
 };
