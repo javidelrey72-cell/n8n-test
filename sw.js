@@ -1,6 +1,6 @@
 // Service worker: guarda la app en caché para que funcione sin conexión.
 // Para publicar una actualización, cambia VERSION.
-const VERSION = 'forja-v1.5.0';
+const VERSION = 'forja-v1.5.1';
 const IMG_CACHE = 'forja-img-1'; // fotos de ejercicios: se conservan entre versiones
 importScripts('./img/ex/list.js');
 const ASSETS = [
@@ -13,11 +13,11 @@ const ASSETS = [
   './exercises-ek.js',
   './hevy-import.js',
   './manifest.webmanifest',
-  './icons/icon.svg',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png',
+  './icons/icon-v2.svg',
+  './icons/icon-192-v2.png',
+  './icons/icon-512-v2.png',
+  './icons/icon-maskable-512-v2.png',
+  './icons/apple-touch-icon-v2.png',
 ];
 
 self.addEventListener('install', (event) => {
