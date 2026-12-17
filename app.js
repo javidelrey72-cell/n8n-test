@@ -3,7 +3,7 @@ import { BUILTIN, MUSCLES, EQUIPMENT } from './exercises.js';
 import { convertHevy } from './hevy-import.js';
 import { search, byId, stems, stem, words, MIN_SCORE } from './coach.js';
 
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.6.1';
 const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300];
 
 // ---------- Estado ----------
@@ -271,6 +271,23 @@ function routineSummary(r) {
   if (!names.length) return 'Sin ejercicios';
   return esc(names.slice(0, 4).join(' · ') + (names.length > 4 ? ` · +${names.length - 4}` : ''));
 }
+// La app se mudó de /n8n-test/ a /forja/. En la dirección antigua se avisa de cómo pasar los datos.
+const NEW_URL = 'https://javidelrey72-cell.github.io/forja/';
+const isOldHome = () => location.hostname === 'javidelrey72-cell.github.io' && location.pathname.startsWith('/n8n-test');
+function movedNotice() {
+  if (!isOldHome()) return '';
+  return `<div class="card notice">
+    <b>Forja tiene nueva dirección</b>
+    <p class="muted small">Esta dirección dejará de actualizarse. Para seguir con tus datos:</p>
+    <ol class="small">
+      <li>Toca «Exportar copia» y guárdala en Archivos.</li>
+      <li>Abre la nueva dirección en Safari y añádela a la pantalla de inicio.</li>
+      <li>En la nueva app, ve a Ajustes → «Importar copia de seguridad».</li>
+    </ol>
+    <div class="row2"><button class="btn" data-a="export">Exportar copia</button><a class="btn primary" href="${NEW_URL}" target="_blank" rel="noopener">Abrir nueva</a></div>
+    <p class="muted small sel-all">${NEW_URL}</p>
+  </div>`;
+}
 function tabTrain() {
   const act = S.active
     ? `<button class="card active-card" data-a="openWorkout"><div><b>Entreno en curso</b><div class="muted">${esc(S.active.name)}</div></div><span class="pill" data-clock="elapsed"></span></button>`
@@ -293,6 +310,7 @@ function tabTrain() {
     </div>`;
   }).join('');
   return `${bar('Entrenar')}<main class="scroll pad">
+    ${movedNotice()}
     ${act}
     <div class="section-head"><h2>Rutinas <span class="muted">(${S.routines.length})</span></h2><button class="btn small-btn" data-a="newRoutine">${icon('plus')}Nueva</button></div>
     ${routines || `<div class="empty">Aún no tienes rutinas. Crea la primera (Push, Pull, Pierna…): no hay límite.</div>`}
