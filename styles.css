@@ -472,3 +472,16 @@ span.set-n { width: auto; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Superseries: tarjetas unidas con una línea a la izquierda */
+.card.ss { border-left: 3px solid var(--accent-line); }
+.card.ss:not(.ss-last) { margin-bottom: 0; border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; }
+.card.ss:not(.ss-first) { margin-top: 0; border-top-left-radius: 6px; border-top-right-radius: 6px; }
+.ss-tag { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.card.ss:not(.ss-first) .ss-tag { display: none; }
+.ss-join { display: flex; justify-content: center; margin: -2px 0; }
+.ss-join.on { margin: 0; }
+.ss-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px dashed var(--line); border-radius: 99px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; }
+.ss-btn .ic { width: 16px; height: 16px; }
+.ss-join.on .ss-btn { border-style: solid; border-color: var(--accent-line); color: var(--text); background: var(--surface); }
+.ss-note { margin: 2px 2px 10px; }

@@ -234,7 +234,7 @@ export function convertHevy(text, exercises, existingWorkoutIds) {
   const col = (name) => head.indexOf(name);
   const C = {
     title: col('title'), start: col('start_time'), end: col('end_time'), ex: col('exercise_title'),
-    notes: col('exercise_notes'), type: col('set_type'), rpe: col('rpe'), kg: col('weight_kg'), lbs: col('weight_lbs'), reps: col('reps'),
+    notes: col('exercise_notes'), ss: col('superset_id'), type: col('set_type'), rpe: col('rpe'), kg: col('weight_kg'), lbs: col('weight_lbs'), reps: col('reps'),
   };
   if (C.start < 0 || C.ex < 0 || C.reps < 0 || (C.kg < 0 && C.lbs < 0)) {
     throw new Error('No parece un archivo de entrenos de Hevy (faltan columnas como start_time, exercise_title, weight_kg o reps).');
@@ -282,6 +282,9 @@ export function convertHevy(text, exercises, existingWorkoutIds) {
     let block = w.exercises[w.exercises.length - 1];
     if (!block || block.exerciseId !== id) {
       block = { exerciseId: id, notes: get(C.notes), sets: [] };
+      // Superserie de Hevy: los ejercicios seguidos con el mismo superset_id forman un grupo.
+      const ss = C.ss >= 0 ? get(C.ss).trim() : '';
+      if (ss !== '') block.ss = `hevy-${ss}`;
       w.exercises.push(block);
     }
     // RPE → RIR con la escala de RPE basada en repeticiones en reserva (RPE 10 = RIR 0, RPE 9 = RIR 1…).
@@ -291,6 +294,10 @@ export function convertHevy(text, exercises, existingWorkoutIds) {
     block.sets.push({ w: kg, r: reps, rir, done: true, warmup: isWarmup });
     stats.sets++;
     if (isWarmup) stats.warmups++;
+  }
+  for (const w of workouts.values()) {
+    // Un ejercicio suelto no es una superserie.
+    w.exercises.forEach((e, i, a) => { if (e.ss && a[i - 1]?.ss !== e.ss && a[i + 1]?.ss !== e.ss) delete e.ss; });
   }
   const all = [...workouts.values()].filter((w) => w.exercises.length);
   const fresh = all.filter((w) => !existingWorkoutIds.has(w.id));
