@@ -2,7 +2,7 @@ import { db } from './db.js';
 import { BUILTIN, MUSCLES, EQUIPMENT } from './exercises.js';
 import { convertHevy } from './hevy-import.js';
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300];
 
 // ---------- Estado ----------
@@ -14,7 +14,7 @@ const S = {
   active: null,
   tab: 'train',
   stack: [],
-  ui: { routineMenu: null, libQ: '', libMuscle: '', libEquip: '', exMode: 'lib', histMode: 'list', calMonth: null, calYear: null, calDay: null },
+  ui: { rirOpen: null, routineMenu: null, libQ: '', libMuscle: '', libEquip: '', exMode: 'lib', histMode: 'list', calMonth: null, calYear: null, calDay: null },
   persisted: null,
 };
 let exMap = new Map();
@@ -36,6 +36,9 @@ function parseNum(v) {
 }
 const fmtKg = (n) => (n == null ? '–' : Number(n).toLocaleString('es-ES', { maximumFractionDigits: 2 }));
 const numVal = (n) => (n == null ? '' : String(n).replace('.', ','));
+const RIR_VALUES = [0, 1, 2, 3, 4, 5];
+const rirLabel = (v) => (v == null ? '' : v >= 5 ? '5+' : String(v));
+const rirTxt = (s) => (s.rir == null ? '' : ` · RIR ${rirLabel(s.rir)}`);
 const fmtInt = (n) => Math.round(n).toLocaleString('es-ES');
 function fmtClock(ms) {
   const t = Math.max(0, Math.floor(ms / 1000));
@@ -190,14 +193,16 @@ const restFor = (exId) => exMap.get(exId)?.rest ?? S.settings.defaultRest;
 
 // ---------- Navegación ----------
 const top = () => S.stack[S.stack.length - 1];
-function push(screen) { S.ui.routineMenu = null; S.stack.push(screen); render(true); }
+function push(screen) { S.ui.routineMenu = null; S.ui.rirOpen = null; S.stack.push(screen); render(true); }
 function pop() { S.stack.pop(); render(true); }
 function curW() {
   const t = top();
   return t?.type === 'workout' && t.mode === 'edit' ? t.draft : S.active;
 }
 const isEditW = () => top()?.type === 'workout' && top().mode === 'edit';
-const touchW = () => { if (!isEditW()) saveActive(); };
+// Toques (marcar serie, RIR, añadir…): se guardan al instante. Escritura en campos: como mucho cada 300 ms.
+const touchW = () => { if (!isEditW()) saveActiveNow(); };
+const typeW = () => { if (!isEditW()) saveActive(); };
 
 // ---------- Iconos ----------
 const I = {
@@ -301,11 +306,12 @@ function screenRoutine(sc) {
         <button class="icon-btn" data-a="rMoveEx" data-ei="${ei}" data-d="1" ${ei === r.exercises.length - 1 ? 'disabled' : ''} aria-label="Bajar">${icon('down')}</button>
         <button class="icon-btn danger" data-a="rDelEx" data-ei="${ei}" aria-label="Quitar ejercicio">${icon('x')}</button>
       </div></div>
-    <div class="set-grid r-grid head"><span>Serie</span><span>kg (opcional)</span><span>Reps</span><span></span></div>
+    <div class="set-grid r-grid head"><span>Nº</span><span>kg</span><span>Reps</span><span>RIR</span><span></span></div>
     ${e.sets.map((s, si) => `<div class="set-grid r-grid">
       <span class="set-n">${si + 1}</span>
       <input class="num" inputmode="decimal" placeholder="kg" value="${numVal(s.w)}" data-in="rSetW" data-ei="${ei}" data-si="${si}">
       <input class="num" inputmode="numeric" pattern="[0-9]*" placeholder="reps" value="${s.r ?? ''}" data-in="rSetR" data-ei="${ei}" data-si="${si}">
+      <select class="select rir-sel" data-ch="rSetRir" data-ei="${ei}" data-si="${si}" aria-label="RIR objetivo"><option value="">–</option>${RIR_VALUES.map((v) => `<option value="${v}" ${s.rir === v ? 'selected' : ''}>${rirLabel(v)}</option>`).join('')}</select>
       <button class="icon-btn" data-a="rDelSet" data-ei="${ei}" data-si="${si}" aria-label="Quitar serie">${icon('x')}</button>
     </div>`).join('')}
     <button class="btn block ghost" data-a="rAddSet" data-ei="${ei}">${icon('plus')}Añadir serie</button>
@@ -385,13 +391,17 @@ function screenWorkout(sc) {
       const p = prev[si];
       const phW = s.tw ?? p?.w ?? '';
       const phR = s.tr ?? p?.r ?? '';
+      const open = S.ui.rirOpen === `${ei}-${si}`;
+      const rirBtn = `<button class="rir ${s.rir != null ? 'set' : ''} ${open ? 'open' : ''}" data-a="rirToggle" data-ei="${ei}" data-si="${si}" aria-label="RIR de la serie ${si + 1}">${s.rir != null ? rirLabel(s.rir) : s.trir != null ? `<span class="ph">${rirLabel(s.trir)}</span>` : '<span class="ph">–</span>'}</button>`;
+      const picker = open ? `<div class="rir-pick"><span class="muted small">Repeticiones en reserva</span><div class="rir-opts">${RIR_VALUES.map((v) => `<button class="chip ${s.rir === v ? 'on' : ''}" data-a="rirSet" data-ei="${ei}" data-si="${si}" data-v="${v}">${rirLabel(v)}</button>`).join('')}<button class="chip" data-a="rirSet" data-ei="${ei}" data-si="${si}" data-v="">Quitar</button></div>${s.trir != null ? `<span class="muted small">Objetivo de la rutina: RIR ${rirLabel(s.trir)}</span>` : ''}</div>` : '';
       return `<div class="set-grid w-grid ${s.done ? 'done' : ''}">
         <button class="set-n" data-a="setMenu" data-ei="${ei}" data-si="${si}" aria-label="Serie ${si + 1}">${si + 1}</button>
-        <button class="prev" data-a="usePrev" data-ei="${ei}" data-si="${si}" ${p ? '' : 'disabled'}>${p ? `${fmtKg(p.w || 0)} kg × ${p.r}` : '—'}</button>
+        <button class="prev" data-a="usePrev" data-ei="${ei}" data-si="${si}" ${p ? '' : 'disabled'}>${p ? `<span>${fmtKg(p.w || 0)}×${p.r}</span>${p.rir != null ? `<small>RIR ${rirLabel(p.rir)}</small>` : ''}` : '—'}</button>
         <input class="num" inputmode="decimal" placeholder="${phW === '' ? 'kg' : fmtKg(phW)}" value="${numVal(s.w)}" data-in="setW" data-ei="${ei}" data-si="${si}" aria-label="Peso">
         <input class="num" inputmode="numeric" pattern="[0-9]*" placeholder="${phR === '' ? 'reps' : phR}" value="${s.r ?? ''}" data-in="setR" data-ei="${ei}" data-si="${si}" aria-label="Repeticiones">
+        ${rirBtn}
         <button class="check ${s.done ? 'on' : ''}" data-a="toggleDone" data-ei="${ei}" data-si="${si}" aria-label="Marcar serie">${icon('check')}</button>
-      </div>`;
+      </div>${picker}`;
     }).join('');
     return `<div class="card ex-card">
       <div class="ex-head"><button class="ex-name" data-a="openExDetail" data-id="${e.exerciseId}">${thumb(e.exerciseId)}<span>${esc(exName(e.exerciseId))}</span></button>
@@ -402,7 +412,7 @@ function screenWorkout(sc) {
         </div></div>
       <textarea class="notes" rows="1" placeholder="Notas del ejercicio" data-in="exNotes" data-ei="${ei}">${esc(e.notes || '')}</textarea>
       ${edit ? '' : restSelect(e.exerciseId, `data-id="${e.exerciseId}"`)}
-      <div class="set-grid w-grid head"><span>Nº</span><span>Anterior</span><span>kg</span><span>Reps</span><span>✓</span></div>
+      <div class="set-grid w-grid head"><span>Nº</span><span>Anterior</span><span>kg</span><span>Reps</span><span>RIR</span><span>✓</span></div>
       ${rows}
       <div class="row2"><button class="btn ghost" data-a="addSet" data-ei="${ei}">${icon('plus')}Serie</button><button class="btn ghost" data-a="delLastSet" data-ei="${ei}" ${e.sets.length ? '' : 'disabled'}>Quitar serie</button></div>
     </div>`;
@@ -452,7 +462,7 @@ function workoutDetailList(w) {
     const sets = e.sets.filter(validDone);
     return `<div class="card"><button class="ex-name" data-a="openExDetail" data-id="${e.exerciseId}">${thumb(e.exerciseId)}<span>${esc(exName(e.exerciseId))}</span></button>
       ${e.notes ? `<p class="note">${esc(e.notes)}</p>` : ''}
-      ${sets.length ? sets.map((s, i) => `<div class="kv"><span class="muted">Serie ${i + 1}</span><span>${fmtKg(s.w || 0)} kg × ${s.r}</span></div>`).join('') : '<div class="muted small">Sin series completadas</div>'}
+      ${sets.length ? sets.map((s, i) => `<div class="kv"><span class="muted">Serie ${i + 1}</span><span>${fmtKg(s.w || 0)} kg × ${s.r}${rirTxt(s)}</span></div>`).join('') : '<div class="muted small">Sin series completadas</div>'}
     </div>`;
   }).join('');
 }
@@ -697,7 +707,7 @@ function screenExDetail(sc) {
       <div class="stat"><small>Sesiones</small><b>${hist.length}</b></div>
     </div>` : '<div class="empty">Aún no has registrado este ejercicio.</div>'}
     <label class="field"><span>Descanso entre series</span>${restSelect(e.id, `data-id="${e.id}"`)}</label>
-    ${hist.length ? `<h2>Historial</h2>${hist.slice(0, 30).map(({ w, sets }) => `<button class="card hist" data-a="openWorkoutDetail" data-id="${w.id}"><div class="hist-top"><b>${cap(fmtDate(w.start))}</b><span class="muted small">${esc(w.name)}</span></div><div class="muted small">${sets.map((s) => `${fmtKg(s.w || 0)}×${s.r}`).join(' · ')}</div></button>`).join('')}` : ''}
+    ${hist.length ? `<h2>Historial</h2>${hist.slice(0, 30).map(({ w, sets }) => `<button class="card hist" data-a="openWorkoutDetail" data-id="${w.id}"><div class="hist-top"><b>${cap(fmtDate(w.start))}</b><span class="muted small">${esc(w.name)}</span></div><div class="muted small">${sets.map((s) => `${fmtKg(s.w || 0)}×${s.r}${s.rir != null ? ` (RIR ${rirLabel(s.rir)})` : ''}`).join(' · ')}</div></button>`).join('')}` : ''}
   </main>`;
 }
 
@@ -735,6 +745,7 @@ function tabSettings() {
       <p><b>Forja</b> · versión ${APP_VERSION}</p>
       <p class="muted">1RM estimado: fórmula de Epley (1985), 1RM = peso × (1 + reps/30). Se calcula solo con series de 10 repeticiones o menos, porque las estimaciones son más precisas con pocas repeticiones (Reynolds et al., J Strength Cond Res, 2006).</p>
       <p class="muted">Ilustraciones de ejercicios: proyecto Everkinetic (everkinetic.com), creado por Greg Priday, con licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Se han recortado, unido y reducido; las imágenes adaptadas se comparten con la misma licencia.</p>
+      <p class="muted">RIR (repeticiones en reserva): al importar de Hevy, el RPE se convierte con la escala de RPE basada en RIR, donde RPE 10 = RIR 0 y RPE 9 = RIR 1 (Zourdos et al., J Strength Cond Res, 2016; Helms et al., Strength Cond J, 2016).</p>
       <p class="muted">Descanso: ACSM Position Stand, “Progression Models in Resistance Training for Healthy Adults”, Med Sci Sports Exerc, 2009.</p>
     </div>
   </main>`;
@@ -832,7 +843,7 @@ function startWorkout(routine) {
       ? routine.exercises.filter((e) => exMap.has(e.exerciseId)).map((e) => ({
         exerciseId: e.exerciseId,
         notes: '',
-        sets: (e.sets.length ? e.sets : [{ w: null, r: null }]).map((t) => ({ w: null, r: null, done: false, tw: t.w ?? null, tr: t.r ?? null })),
+        sets: (e.sets.length ? e.sets : [{ w: null, r: null }]).map((t) => ({ w: null, r: null, rir: null, done: false, tw: t.w ?? null, tr: t.r ?? null, trir: t.rir ?? null })),
       }))
       : [],
   };
@@ -841,7 +852,7 @@ function startWorkout(routine) {
   S.stack = [{ type: 'workout' }];
   render(true);
 }
-function cleanSet(s) { return { w: s.w ?? null, r: s.r ?? null, done: !!s.done }; }
+function cleanSet(s) { return { w: s.w ?? null, r: s.r ?? null, rir: s.rir ?? null, done: !!s.done }; }
 
 const actions = {
   back: () => pop(),
@@ -909,7 +920,7 @@ const actions = {
     if (sc.target === 'routine') {
       for (const id of sc.sel) {
         const last = exHistory(id)[0]?.sets;
-        const sets = last?.length ? last.map((s) => ({ w: s.w ?? null, r: s.r })) : [{ w: null, r: null }, { w: null, r: null }, { w: null, r: null }];
+        const sets = last?.length ? last.map((s) => ({ w: s.w ?? null, r: s.r, rir: null })) : [{ w: null, r: null }, { w: null, r: null }, { w: null, r: null }];
         below.draft.exercises.push({ exerciseId: id, sets });
       }
     } else {
@@ -976,6 +987,18 @@ const actions = {
     touchW();
     render();
   },
+  rirToggle: (el) => {
+    const k = `${el.dataset.ei}-${el.dataset.si}`;
+    S.ui.rirOpen = S.ui.rirOpen === k ? null : k;
+    render();
+  },
+  rirSet: (el) => {
+    const s = curW().exercises[num(el, 'ei')].sets[num(el, 'si')];
+    s.rir = el.dataset.v === '' ? null : Number(el.dataset.v);
+    S.ui.rirOpen = null;
+    touchW();
+    render();
+  },
   usePrev: (el) => {
     const w = curW(), e = w.exercises[num(el, 'ei')];
     const p = exHistory(e.exerciseId, isEditW() ? w : null)[0]?.sets[num(el, 'si')];
@@ -988,16 +1011,16 @@ const actions = {
   },
   setMenu: (el) => {
     const w = curW(), e = w.exercises[num(el, 'ei')], si = num(el, 'si');
-    if (confirm(`¿Eliminar la serie ${si + 1} de ${exName(e.exerciseId)}?`)) { e.sets.splice(si, 1); touchW(); render(); }
+    if (confirm(`¿Eliminar la serie ${si + 1} de ${exName(e.exerciseId)}?`)) { e.sets.splice(si, 1); S.ui.rirOpen = null; touchW(); render(); }
   },
   addSet: (el) => {
     const e = curW().exercises[num(el, 'ei')];
     const last = e.sets[e.sets.length - 1];
-    e.sets.push({ w: null, r: null, done: false, tw: last ? (last.w ?? last.tw ?? null) : null, tr: last ? (last.r ?? last.tr ?? null) : null });
+    e.sets.push({ w: null, r: null, rir: null, done: false, tw: last ? (last.w ?? last.tw ?? null) : null, tr: last ? (last.r ?? last.tr ?? null) : null, trir: last ? (last.trir ?? null) : null });
     touchW();
     render();
   },
-  delLastSet: (el) => {
+  delLastSet: (el) => { S.ui.rirOpen = null;
     const e = curW().exercises[num(el, 'ei')];
     if (!e.sets.length) return;
     const last = e.sets[e.sets.length - 1];
@@ -1006,14 +1029,14 @@ const actions = {
     touchW();
     render();
   },
-  wDelEx: (el) => {
+  wDelEx: (el) => { S.ui.rirOpen = null;
     const w = curW(), ei = num(el, 'ei');
     if (!confirm(`¿Quitar ${exName(w.exercises[ei].exerciseId)} de este entreno?`)) return;
     w.exercises.splice(ei, 1);
     touchW();
     render();
   },
-  wMoveEx: (el) => { const a = curW().exercises, i = num(el, 'ei'), j = i + num(el, 'd'); [a[i], a[j]] = [a[j], a[i]]; touchW(); render(); },
+  wMoveEx: (el) => { S.ui.rirOpen = null; const a = curW().exercises, i = num(el, 'ei'), j = i + num(el, 'd'); [a[i], a[j]] = [a[j], a[i]]; touchW(); render(); },
   restAdj: (el) => {
     const r = S.active?.rest;
     if (!r) return;
@@ -1109,7 +1132,7 @@ const actions = {
       name: w.name,
       notes: '',
       order: Math.max(0, ...S.routines.map((x) => x.order + 1)),
-      exercises: w.exercises.map((e) => ({ exerciseId: e.exerciseId, sets: e.sets.filter(validDone).map((s) => ({ w: s.w ?? null, r: s.r })) })),
+      exercises: w.exercises.map((e) => ({ exerciseId: e.exerciseId, sets: e.sets.filter(validDone).map((s) => ({ w: s.w ?? null, r: s.r, rir: s.rir ?? null })) })),
     };
     await db.put('routines', r);
     S.routines.push(r);
@@ -1146,17 +1169,18 @@ const inputs = {
   pickQ: (el) => { top().q = el.value; refreshPicker(); },
   libQ: (el) => { S.ui.libQ = el.value; const l = document.getElementById('exlist'); if (l) l.innerHTML = libList(); },
   exfName: (el) => { top().draft.name = el.value; },
-  wName: (el) => { curW().name = el.value; touchW(); const t = top(); if (t?.mode !== 'edit') { /* el nombre se refleja en la mini barra al minimizar */ } },
+  wName: (el) => { curW().name = el.value; typeW(); const t = top(); if (t?.mode !== 'edit') { /* el nombre se refleja en la mini barra al minimizar */ } },
   wStart: (el) => { const d = top().draft, dur = d.end - d.start, t = new Date(el.value).getTime(); if (Number.isFinite(t)) { d.start = t; d.end = t + dur; } },
   wDur: (el) => { const d = top().draft, m = parseNum(el.value); if (m != null) d.end = d.start + Math.round(m) * 60000; },
-  exNotes: (el) => { curW().exercises[num(el, 'ei')].notes = el.value; touchW(); },
-  setW: (el) => { const s = curW().exercises[num(el, 'ei')].sets[num(el, 'si')]; s.w = parseNum(el.value); touchW(); },
-  setR: (el) => { const s = curW().exercises[num(el, 'ei')].sets[num(el, 'si')]; const v = parseNum(el.value); s.r = v == null ? null : Math.round(v); touchW(); },
+  exNotes: (el) => { curW().exercises[num(el, 'ei')].notes = el.value; typeW(); },
+  setW: (el) => { const s = curW().exercises[num(el, 'ei')].sets[num(el, 'si')]; s.w = parseNum(el.value); typeW(); },
+  setR: (el) => { const s = curW().exercises[num(el, 'ei')].sets[num(el, 'si')]; const v = parseNum(el.value); s.r = v == null ? null : Math.round(v); typeW(); },
 };
 
 const changes = {
   pickEquip: (el) => { top().equip = el.value; refreshPicker(); },
   libEquip: (el) => { S.ui.libEquip = el.value; render(); },
+  rSetRir: (el) => { top().draft.exercises[num(el, 'ei')].sets[num(el, 'si')].rir = el.value === '' ? null : Number(el.value); },
   exfMuscle: (el) => { top().draft.muscle = el.value; },
   exfEquip: (el) => { top().draft.equipment = el.value; },
   exRest: async (el) => {
@@ -1297,7 +1321,7 @@ async function importHevy(input) {
   const warm = workouts.reduce((n, w) => n + w.exercises.reduce((m, e) => m + e.sets.filter((x) => x.warmup).length, 0), 0);
   const keepWarm = warm ? confirm(`Hay ${warm} series de calentamiento.\n\nAceptar: importarlas también.\nCancelar: dejarlas fuera (no cuentan para volumen ni récords).`) : true;
   for (const w of workouts) {
-    for (const e of w.exercises) e.sets = e.sets.filter((x) => keepWarm || !x.warmup).map((x) => ({ w: x.w, r: x.r, done: true }));
+    for (const e of w.exercises) e.sets = e.sets.filter((x) => keepWarm || !x.warmup).map((x) => ({ w: x.w, r: x.r, rir: x.rir ?? null, done: true }));
     w.exercises = w.exercises.filter((e) => e.sets.length);
   }
   const toSave = workouts.filter((w) => w.exercises.length && fresh.has(w.id));

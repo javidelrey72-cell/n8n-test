@@ -233,7 +233,7 @@ export function convertHevy(text, exercises, existingWorkoutIds) {
   const col = (name) => head.indexOf(name);
   const C = {
     title: col('title'), start: col('start_time'), end: col('end_time'), ex: col('exercise_title'),
-    notes: col('exercise_notes'), type: col('set_type'), kg: col('weight_kg'), lbs: col('weight_lbs'), reps: col('reps'),
+    notes: col('exercise_notes'), type: col('set_type'), rpe: col('rpe'), kg: col('weight_kg'), lbs: col('weight_lbs'), reps: col('reps'),
   };
   if (C.start < 0 || C.ex < 0 || C.reps < 0 || (C.kg < 0 && C.lbs < 0)) {
     throw new Error('No parece un archivo de entrenos de Hevy (faltan columnas como start_time, exercise_title, weight_kg o reps).');
@@ -283,7 +283,11 @@ export function convertHevy(text, exercises, existingWorkoutIds) {
       block = { exerciseId: id, notes: get(C.notes), sets: [] };
       w.exercises.push(block);
     }
-    block.sets.push({ w: kg, r: reps, done: true, warmup: isWarmup });
+    // RPE → RIR con la escala de RPE basada en repeticiones en reserva (RPE 10 = RIR 0, RPE 9 = RIR 1…).
+    // Los medios puntos (8,5 = "seguro 1, quizá 2") se redondean a la baja; 5 o más se guarda como "5+".
+    const rpe = Number(get(C.rpe).replace(',', '.'));
+    const rir = get(C.rpe) !== '' && rpe >= 1 && rpe <= 10 ? Math.min(5, Math.max(0, Math.floor(10 - rpe + 1e-9))) : null;
+    block.sets.push({ w: kg, r: reps, rir, done: true, warmup: isWarmup });
     stats.sets++;
     if (isWarmup) stats.warmups++;
   }
