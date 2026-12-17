@@ -1,0 +1,34 @@
+# Forja · registro de entrenos
+
+App web instalable (PWA) para registrar entrenos de gimnasio en el iPhone. Rutinas ilimitadas, funciona sin conexión y guarda los datos solo en el móvil (IndexedDB), sin cuenta ni servidor.
+
+Sin dependencias ni paso de compilación: HTML, CSS y JavaScript.
+
+| Archivo | Qué es |
+|---|---|
+| `index.html` | Página de entrada |
+| `app.js` | Toda la lógica y las pantallas |
+| `db.js` | Guardado en IndexedDB |
+| `exercises.js` | Biblioteca de 84 ejercicios |
+| `styles.css` | Diseño (modo oscuro por defecto) |
+| `sw.js` | Service worker (modo offline) |
+| `manifest.webmanifest`, `icons/` | Instalación en la pantalla de inicio |
+
+## Probar en el ordenador
+
+```bash
+cd forja && python3 -m http.server 8000
+```
+
+Abre http://localhost:8000.
+
+## Publicar una actualización
+
+1. Cambia los archivos.
+2. En `sw.js`, sube el número de `VERSION` (p. ej. `forja-v1.0.1`); sin esto, los iPhone siguen usando la versión guardada.
+3. Publica los archivos. Al abrir la app aparecerá «Nueva versión disponible · Toca para actualizar». Tus datos no se tocan.
+
+## Fuentes de los cálculos
+
+- 1RM estimado: fórmula de Epley (1985), `peso × (1 + reps / 30)`, solo con series de 10 repeticiones o menos (Reynolds et al., *J Strength Cond Res* 2006;20(3):584-592).
+- Descanso por defecto de 90 s: el ACSM (2009) recomienda 1-2 min para cargas de 6-12 RM y 3-5 min para cargas de 1-6 RM (*Med Sci Sports Exerc* 2009;41(3):687-708).
