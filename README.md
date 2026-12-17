@@ -9,7 +9,9 @@ Sin dependencias ni paso de compilación: HTML, CSS y JavaScript.
 | `index.html` | Página de entrada |
 | `app.js` | Toda la lógica y las pantallas |
 | `db.js` | Guardado en IndexedDB |
-| `exercises.js` | Biblioteca de 84 ejercicios |
+| `exercises.js`, `exercises-ek.js` | Biblioteca de 275 ejercicios (250 con ilustración) |
+| `img/ex/` | Ilustraciones de los ejercicios |
+| `tools/` | Script que genera las ilustraciones y la lista (no se publica) |
 | `styles.css` | Diseño (modo oscuro por defecto) |
 | `sw.js` | Service worker (modo offline) |
 | `manifest.webmanifest`, `icons/` | Instalación en la pantalla de inicio |
@@ -27,6 +29,14 @@ Abre http://localhost:8000.
 1. Cambia los archivos.
 2. En `sw.js`, sube el número de `VERSION` (p. ej. `forja-v1.0.1`); sin esto, los iPhone siguen usando la versión guardada.
 3. Publica los archivos. Al abrir la app aparecerá «Nueva versión disponible · Toca para actualizar». Tus datos no se tocan.
+
+## Ilustraciones
+
+Las ilustraciones vienen del proyecto [Everkinetic](https://github.com/everkinetic/data) (Greg Priday), con licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es). Se han recortado, unido y reducido, y se comparten con la misma licencia (ver `img/ex/LICENCIA.txt`). Para regenerarlas:
+
+```bash
+python3 tools/build-everkinetic.py RUTA_A_everkinetic/data
+```
 
 ## Fuentes de los cálculos
 
