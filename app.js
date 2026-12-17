@@ -1,10 +1,11 @@
 import { db } from './db.js';
 import { BUILTIN, MUSCLES, EQUIPMENT } from './exercises.js';
-import { convertHevy } from './hevy-import.js';
+import { convertHevy, guessMuscle } from './hevy-import.js';
 import { search, byId, stems, stem, words, MIN_SCORE } from './coach.js';
 import { isNative, keepAwake, vibrate as nativeVibrate, syncRestNotification, shareJSON, statusBar } from './native.js';
 
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '1.9.1';
+const NO_MUSCLE = 'Sin grupo muscular';
 const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300];
 
 // ---------- Estado ----------
@@ -111,6 +112,10 @@ async function load() {
       Object.assign(cur, { name: b.name, muscle: b.muscle, equipment: b.equipment, type: b.type, img: b.img });
       changed.push(cur);
     }
+  }
+  // «Cuerpo completo» ya no existe: cada ejercicio propio pasa a su músculo principal (o queda sin asignar).
+  for (const e of stored.values()) {
+    if (e.custom && !MUSCLES.includes(e.muscle) && e.muscle !== '') { e.muscle = guessMuscle(e.name); changed.push(e); }
   }
   if (changed.length) await db.putMany('exercises', changed);
   S.exercises = [...stored.values()];
@@ -391,7 +396,7 @@ function pickerList(sc) {
   if (!list.length) return '<div class="empty">No hay ejercicios con ese filtro.</div>';
   return list.map((e) => {
     const n = sc.sel.indexOf(e.id);
-    return `<button class="ex-row ${n >= 0 ? 'sel' : ''}" data-a="pickToggle" data-id="${e.id}">${thumb(e.id)}<span class="ex-txt"><b>${esc(e.name)}</b><small class="muted">${esc(e.muscle)} · ${esc(e.equipment)}${e.custom ? ' · Propio' : ''}</small></span><span class="pick-mark">${n >= 0 ? n + 1 : ''}</span></button>`;
+    return `<button class="ex-row ${n >= 0 ? 'sel' : ''}" data-a="pickToggle" data-id="${e.id}">${thumb(e.id)}<span class="ex-txt"><b>${esc(e.name)}</b><small class="muted">${esc(e.muscle || NO_MUSCLE)} · ${esc(e.equipment)}${e.custom ? ' · Propio' : ''}</small></span><span class="pick-mark">${n >= 0 ? n + 1 : ''}</span></button>`;
   }).join('');
 }
 function screenPicker(sc) {
@@ -412,7 +417,7 @@ function screenExForm(sc) {
   return `${bar(sc.isNew ? 'Nuevo ejercicio' : 'Editar ejercicio', `<button class="btn-txt" data-a="back">Cancelar</button>`, `<button class="btn-txt strong" data-a="saveExercise">Guardar</button>`)}
   <main class="scroll pad">
     <label class="field"><span>Nombre</span><input type="text" value="${esc(d.name)}" data-in="exfName" maxlength="60" autocomplete="off" placeholder="Ej.: Remo Kroc"></label>
-    <label class="field"><span>Grupo muscular</span><select class="select" data-ch="exfMuscle">${opt(MUSCLES, d.muscle)}</select></label>
+    <label class="field"><span>Grupo muscular principal</span><select class="select" data-ch="exfMuscle">${MUSCLES.includes(d.muscle) ? '' : '<option value="" selected disabled>Elige un grupo</option>'}${opt(MUSCLES, d.muscle)}</select></label>
     <label class="field"><span>Material</span><select class="select" data-ch="exfEquip">${opt(EQUIPMENT, d.equipment)}</select></label>
     ${!sc.isNew ? `<button class="btn danger block" data-a="delExercise">Borrar ejercicio</button>` : ''}
   </main>`;
@@ -665,7 +670,7 @@ function weekData(off) {
       const done = e.sets.filter(validDone);
       if (!done.length) continue;
       sets += done.length;
-      const m = exMap.get(e.exerciseId)?.muscle || 'Otro';
+      const m = exMap.get(e.exerciseId)?.muscle || NO_MUSCLE;
       muscles.set(m, (muscles.get(m) || 0) + done.length);
       const x = exs.get(e.exerciseId) || { n: 0, best: null };
       x.n += done.length;
@@ -684,7 +689,7 @@ function weekView() {
   const cmp = (cur, prev, f) => `<small class="muted">Semana anterior: ${f(prev)}</small>`;
   const rows = [...d.muscles.entries()].sort((a, b) => b[1] - a[1]);
   const scale = Math.max(VOLUME_REF + 2, ...rows.map((r) => r[1]));
-  const missing = MUSCLES.filter((m) => !d.muscles.has(m) && m !== 'Cuerpo completo');
+  const missing = MUSCLES.filter((m) => !d.muscles.has(m));
   const exRows = [...d.exs.entries()].sort((a, b) => b[1].n - a[1].n);
   return `<div class="card week-sum">
       <div class="cal-nav"><button class="icon-btn" data-a="weekNav" data-d="-1" aria-label="Semana anterior">${icon('back')}</button><div class="center"><b>${title}</b><small class="muted block-sm">${fmtRange(d.from, addDays(d.to, -1))}</small></div><button class="icon-btn flip" data-a="weekNav" data-d="1" aria-label="Semana siguiente" ${off >= 0 ? 'disabled' : ''}>${icon('back')}</button></div>
@@ -851,7 +856,7 @@ function libList() {
   const counts = new Map();
   for (const w of S.workouts) for (const id of new Set(w.exercises.map((e) => e.exerciseId))) counts.set(id, (counts.get(id) || 0) + 1);
   if (!list.length) return '<div class="empty">No hay ejercicios con ese filtro.</div>';
-  return list.map((e) => `<button class="ex-row" data-a="openExDetail" data-id="${e.id}">${thumb(e.id)}<span class="ex-txt"><b>${esc(e.name)}</b><small class="muted">${esc(e.muscle)} · ${esc(e.equipment)}${e.custom ? ' · Propio' : ''}</small></span><span class="muted small">${counts.get(e.id) ? `${counts.get(e.id)} ${counts.get(e.id) === 1 ? 'vez' : 'veces'}` : ''}</span></button>`).join('');
+  return list.map((e) => `<button class="ex-row" data-a="openExDetail" data-id="${e.id}">${thumb(e.id)}<span class="ex-txt"><b>${esc(e.name)}</b><small class="muted">${esc(e.muscle || NO_MUSCLE)} · ${esc(e.equipment)}${e.custom ? ' · Propio' : ''}</small></span><span class="muted small">${counts.get(e.id) ? `${counts.get(e.id)} ${counts.get(e.id) === 1 ? 'vez' : 'veces'}` : ''}</span></button>`).join('');
 }
 function recordsList() {
   const rows = [];
@@ -916,7 +921,7 @@ function screenExDetail(sc) {
     return { t: w.start, v };
   }).filter((p) => p.v > 0);
   const metrics = [['maxW', 'Peso máx.'], ['e1', '1RM est.'], ['vol', 'Volumen']];
-  return `${bar(esc(e.name), backBtn(), e.custom ? `<button class="btn-txt" data-a="editExercise" data-id="${e.id}">Editar</button>` : '', `${esc(e.muscle)} · ${esc(e.equipment)}`)}
+  return `${bar(esc(e.name), backBtn(), e.custom ? `<button class="btn-txt" data-a="editExercise" data-id="${e.id}">Editar</button>` : '', `${esc(e.muscle || NO_MUSCLE)} · ${esc(e.equipment)}`)}
   <main class="scroll pad">
     ${e.img ? `<figure class="ex-figure"><img src="${e.img}" alt="Posición inicial y final de ${esc(e.name)}"><figcaption class="muted">Posición inicial y final · Ilustración: Everkinetic, CC BY-SA 4.0</figcaption></figure>` : ''}
     <div class="seg">${metrics.map(([k, l]) => `<button class="${metric === k ? 'on' : ''}" data-a="metric" data-v="${k}">${l}</button>`).join('')}</div>
@@ -1218,6 +1223,7 @@ const actions = {
     const d = top().draft;
     d.name = d.name.trim();
     if (!d.name) { toast('Ponle un nombre al ejercicio'); return; }
+    if (!MUSCLES.includes(d.muscle)) { toast('Elige el grupo muscular principal'); return; }
     if (S.exercises.some((e) => e.id !== d.id && norm(e.name) === norm(d.name))) { toast('Ya existe un ejercicio con ese nombre'); return; }
     await db.put('exercises', d);
     const i = S.exercises.findIndex((e) => e.id === d.id);

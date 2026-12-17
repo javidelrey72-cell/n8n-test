@@ -1,7 +1,7 @@
 // Biblioteca de ejercicios precargada. id estable para no perder el historial.
 import { EK_IMG, EK_NEW } from './exercises-ek.js';
 
-export const MUSCLES = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Antebrazo', 'Cuádriceps', 'Isquios', 'Glúteos', 'Gemelos', 'Abdomen', 'Cuerpo completo'];
+export const MUSCLES = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Antebrazo', 'Cuádriceps', 'Isquios', 'Glúteos', 'Gemelos', 'Abdomen'];
 export const EQUIPMENT = ['Barra', 'Mancuernas', 'Máquina', 'Polea', 'Peso corporal', 'Barra Z', 'Multipower', 'Kettlebell', 'Banda elástica', 'Otro'];
 
 const B = 'Barra', M = 'Mancuernas', MQ = 'Máquina', P = 'Polea', PC = 'Peso corporal', Z = 'Barra Z', SM = 'Multipower', K = 'Kettlebell', O = 'Otro';
@@ -101,10 +101,10 @@ const RAW = [
   ['elevaciones-piernas-colgado', 'Elevaciones de piernas colgado', 'Abdomen', PC, A],
   ['rueda-abdominal', 'Rueda abdominal', 'Abdomen', O, A],
   ['russian-twist', 'Giros rusos', 'Abdomen', PC, A],
-  // Cuerpo completo
-  ['swing-kettlebell', 'Swing con kettlebell', 'Cuerpo completo', K, C],
-  ['cargada', 'Cargada de potencia', 'Cuerpo completo', B, C],
-  ['thruster', 'Thruster', 'Cuerpo completo', B, C],
+  // Movimientos de varios grupos: se asignan a su músculo principal
+  ['swing-kettlebell', 'Swing con kettlebell', 'Glúteos', K, C],
+  ['cargada', 'Cargada de potencia', 'Glúteos', B, C],
+  ['thruster', 'Thruster', 'Cuádriceps', B, C],
 ];
 
 export const BUILTIN = [
