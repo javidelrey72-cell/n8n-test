@@ -107,7 +107,45 @@ const RAW = [
   ['thruster', 'Thruster', 'Cuádriceps', B, C],
 ];
 
+// ---------- Músculos secundarios ----------
+// En el resumen semanal, cada serie cuenta 1 para el músculo principal y 0,5 para cada secundario
+// (método «fraccional» de Pelland et al., Sports Med 2025, doi:10.1007/s40279-025-02344-w).
+// Solo los ejercicios compuestos tienen secundarios. Se asignan por patrón de movimiento, con los
+// sinergistas que listan estas fuentes:
+// - Press de pecho: deltoides anterior y tríceps (weighttraining.guide, press de banca).
+// - Press cerrado y fondos de tríceps: deltoides anterior y pectoral (NASM, press cerrado y biomecánica del press de banca).
+// - Dominadas, jalones y remos: braquial/bíceps y deltoides posterior (ExRx, jalón; Healthline y StrengthLog, remo).
+// - Peso muerto: glúteos, cuádriceps e isquios (weighttraining.guide, peso muerto).
+// - Press de hombro: tríceps (weighttraining.guide, press militar).
+// - Remo al mentón: trapecio y bíceps (Myprotein, Nike).
+// - Sentadillas, zancadas, prensa y subidas: glúteo mayor (weighttraining.guide, sentadilla, zancada y subida).
+// - Peso muerto rumano y buenos días: glúteos (Muscle & Strength; weighttraining.guide).
+// - Hip thrust y swing: isquios (Myprotein, Gymshark; ACE). Cargada: isquios y cuádriceps (Human Kinetics).
+// - Thruster: glúteos, hombros y tríceps (Garage Gym Reviews). Arrancada a una mano: isquios, dorsal, tríceps, bíceps (Loadmuscle).
+// - Combinados con curl de bíceps: también bíceps.
+const SEC_BY_ID = {
+  thruster: ['Glúteos', 'Hombros', 'Tríceps'],
+  'ek-0148': ['Isquios', 'Espalda', 'Tríceps', 'Bíceps'],
+  cargada: ['Isquios', 'Cuádriceps'],
+};
+export function secondaryFor({ id, name, muscle, type }) {
+  if (type !== 'compuesto') return [];
+  if (SEC_BY_ID[id]) return SEC_BY_ID[id];
+  const n = name.toLowerCase();
+  const plusCurl = (l) => (/curl de b[ií]ceps/.test(n) ? [...l, 'Bíceps'] : l);
+  switch (muscle) {
+    case 'Pecho': return ['Tríceps', 'Hombros'];
+    case 'Tríceps': return ['Pecho', 'Hombros'];
+    case 'Espalda': return /peso muerto/.test(n) ? plusCurl(['Glúteos', 'Cuádriceps', 'Isquios']) : ['Bíceps', 'Hombros'];
+    case 'Hombros': return /remo al ment[oó]n/.test(n) ? ['Espalda', 'Bíceps'] : ['Tríceps'];
+    case 'Cuádriceps': return plusCurl(['Glúteos']);
+    case 'Isquios': return ['Glúteos'];
+    case 'Glúteos': return ['Isquios'];
+    default: return [];
+  }
+}
+
 export const BUILTIN = [
   ...RAW.map(([id, name, muscle, equipment, type]) => ({ id, name, muscle, equipment, type, img: EK_IMG[id] ?? null, rest: null, custom: false })),
   ...EK_NEW.map((e) => ({ ...e, rest: null, custom: false })),
-];
+].map((e) => ({ ...e, sec: secondaryFor(e) }));

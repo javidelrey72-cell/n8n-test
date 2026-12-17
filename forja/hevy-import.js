@@ -249,7 +249,7 @@ export function convertHevy(text, exercises, existingWorkoutIds) {
     const existing = byName.get(norm(title));
     if (existing) return { id: existing.id, matched: true };
     if (!newExercises.has(norm(title))) {
-      newExercises.set(norm(title), { id: `hevy-${hash(norm(title))}`, name: String(title).trim(), muscle: guessMuscle(title), equipment: guessEquipment(title), type: 'aislamiento', img: null, rest: null, custom: true });
+      newExercises.set(norm(title), { id: `hevy-${hash(norm(title))}`, name: String(title).trim(), muscle: guessMuscle(title), sec: [], equipment: guessEquipment(title), type: 'aislamiento', img: null, rest: null, custom: true });
     }
     return { id: newExercises.get(norm(title)).id, matched: false };
   };
