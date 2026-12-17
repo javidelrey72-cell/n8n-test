@@ -2,7 +2,7 @@ import { db } from './db.js';
 import { BUILTIN, MUSCLES, EQUIPMENT } from './exercises.js';
 import { convertHevy } from './hevy-import.js';
 
-const APP_VERSION = '1.4.1';
+const APP_VERSION = '1.5.0';
 const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300];
 
 // ---------- Estado ----------
@@ -132,7 +132,7 @@ function applyTheme() {
   const t = S.settings.theme;
   const dark = t === 'dark' || (t === 'system' && !matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0E0F11' : '#F6F4F1');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0B0C10' : '#F4F5F8');
 }
 
 // ---------- Cálculos ----------
@@ -374,7 +374,7 @@ function screenExForm(sc) {
 function restSelect(exId, attrs) {
   const cur = restFor(exId);
   const opts = REST_OPTIONS.includes(cur) ? REST_OPTIONS : [...REST_OPTIONS, cur].sort((a, b) => a - b);
-  return `<select class="select mini" data-ch="exRest" ${attrs}>${opts.map((s) => `<option value="${s}" ${s === cur ? 'selected' : ''}>⏱ ${fmtRest(s)}</option>`).join('')}</select>`;
+  return `<select class="select mini" data-ch="exRest" ${attrs}>${opts.map((s) => `<option value="${s}" ${s === cur ? 'selected' : ''}>Descanso: ${fmtRest(s)}</option>`).join('')}</select>`;
 }
 function screenWorkout(sc) {
   const edit = sc.mode === 'edit';
@@ -412,7 +412,7 @@ function screenWorkout(sc) {
         </div></div>
       <textarea class="notes" rows="1" placeholder="Notas del ejercicio" data-in="exNotes" data-ei="${ei}">${esc(e.notes || '')}</textarea>
       ${edit ? '' : restSelect(e.exerciseId, `data-id="${e.exerciseId}"`)}
-      <div class="set-grid w-grid head"><span>Nº</span><span>Anterior</span><span>kg</span><span>Reps</span><span>RIR</span><span>✓</span></div>
+      <div class="set-grid w-grid head"><span>Nº</span><span><span class="lbl-full">Anterior</span><span class="lbl-short">Ant.</span></span><span>kg</span><span>Reps</span><span>RIR</span><span>✓</span></div>
       ${rows}
       <div class="row2"><button class="btn ghost" data-a="addSet" data-ei="${ei}">${icon('plus')}Serie</button><button class="btn ghost" data-a="delLastSet" data-ei="${ei}" ${e.sets.length ? '' : 'disabled'}>Quitar serie</button></div>
     </div>`;
@@ -496,7 +496,7 @@ function histCard(w) {
   const names = [...new Set(w.exercises.map((e) => exName(e.exerciseId)))];
   return `<button class="card hist" data-a="openWorkoutDetail" data-id="${w.id}">
     <div class="hist-top"><b>${esc(w.name)}</b><span class="muted small">${cap(fmtDate(w.start))}</span></div>
-    <div class="hist-stats"><span>⏱ ${fmtDuration(w.end - w.start)}</span><span>${fmtInt(workoutVolume(w))} kg</span><span>${workoutSets(w)} series</span></div>
+    <div class="hist-stats"><span>${icon('history', 'ic-inline')}${fmtDuration(w.end - w.start)}</span><span>${fmtInt(workoutVolume(w))} kg</span><span>${workoutSets(w)} series</span></div>
     <div class="muted small">${esc(names.slice(0, 5).join(' · '))}${names.length > 5 ? ` · +${names.length - 5}` : ''}</div>
   </button>`;
 }
@@ -714,7 +714,7 @@ function screenExDetail(sc) {
 // ---------- Pestaña: Ajustes ----------
 function tabSettings() {
   const st = S.settings;
-  const persist = S.persisted === true ? '✅ Activado: el sistema no borrará tus datos por falta de espacio.' : S.persisted === false ? '⚠️ No concedido todavía. En iPhone suele concederse al instalar la app en la pantalla de inicio. Haz copias de seguridad.' : 'ℹ️ Este navegador no permite consultarlo. Haz copias de seguridad.';
+  const persist = S.persisted === true ? '<span class="status ok">Activado</span> El sistema no borrará tus datos por falta de espacio.' : S.persisted === false ? '<span class="status warn">Pendiente</span> No concedido todavía. En iPhone suele concederse al instalar la app en la pantalla de inicio. Haz copias de seguridad.' : '<span class="status info">Desconocido</span> Este navegador no permite consultarlo. Haz copias de seguridad.';
   const lastB = st.lastBackup ? `Última copia: ${fmtDate(st.lastBackup)}` : 'Aún no has hecho ninguna copia.';
   return `${bar('Ajustes')}<main class="scroll pad">
     <h2>Descanso</h2>
@@ -815,7 +815,7 @@ function updateClocks() {
     if (!a) continue;
     if (k === 'elapsed') el.textContent = fmtClock(now - a.start);
     else if (k === 'rest') el.textContent = a.rest ? fmtClock(a.rest.end - now + 999) : '';
-    else if (k === 'restmini') el.textContent = a.rest ? `⏱ ${fmtClock(a.rest.end - now + 999)}` : '';
+    else if (k === 'restmini') el.textContent = a.rest ? `Descanso ${fmtClock(a.rest.end - now + 999)}` : '';
     else if (k === 'restprog') el.style.width = a.rest ? `${Math.max(0, Math.min(100, ((a.rest.end - now) / (a.rest.total * 1000)) * 100))}%` : '0%';
     else if (k === 'stats') el.textContent = `${fmtInt(workoutVolume(a))} kg · ${workoutSets(a)} series`;
   }
