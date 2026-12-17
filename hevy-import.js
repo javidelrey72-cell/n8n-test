@@ -135,6 +135,7 @@ const MAP = {
   'front squat': 'sentadilla-frontal',
   'goblet squat': 'sentadilla-goblet',
   'hack squat': { barbell: 'ek-0125', _: 'sentadilla-hack' },
+  'pendulum squat': 'sentadilla-pendular',
   'overhead squat': 'ek-0151',
   'sumo squat': 'ek-0152',
   'zercher squat': 'ek-0161',
