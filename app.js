@@ -4,7 +4,7 @@ import { convertHevy, guessMuscle } from './hevy-import.js';
 import { search, byId, stems, stem, words, MIN_SCORE } from './coach.js';
 import { isNative, keepAwake, vibrate as nativeVibrate, syncRestNotification, shareJSON, statusBar } from './native.js';
 
-const APP_VERSION = '1.9.1';
+const APP_VERSION = '1.10.0';
 const NO_MUSCLE = 'Sin grupo muscular';
 const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300];
 
@@ -43,6 +43,9 @@ const RIR_VALUES = [0, 1, 2, 3, 4, 5];
 const rirLabel = (v) => (v == null ? '' : v >= 5 ? '5+' : String(v));
 const rirTxt = (s) => (s.rir == null ? '' : ` · RIR ${rirLabel(s.rir)}`);
 const fmtInt = (n) => Math.round(n).toLocaleString('es-ES');
+// Series fraccionales (las indirectas cuentan 0,5): 7,5
+const fmtSets = (n) => (Number.isInteger(n) ? String(n) : n.toLocaleString('es-ES', { maximumFractionDigits: 1 }));
+const setsWord = (n) => (n === 1 ? 'serie' : 'series');
 function fmtClock(ms) {
   const t = Math.max(0, Math.floor(ms / 1000));
   const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
@@ -108,8 +111,8 @@ async function load() {
     const cur = stored.get(b.id);
     if (!cur) { const n = { ...b }; stored.set(b.id, n); changed.push(n); continue; }
     if (cur.custom) continue;
-    if (['name', 'muscle', 'equipment', 'type', 'img'].some((k) => cur[k] !== b[k])) {
-      Object.assign(cur, { name: b.name, muscle: b.muscle, equipment: b.equipment, type: b.type, img: b.img });
+    if (['name', 'muscle', 'equipment', 'type', 'img'].some((k) => cur[k] !== b[k]) || JSON.stringify(cur.sec) !== JSON.stringify(b.sec)) {
+      Object.assign(cur, { name: b.name, muscle: b.muscle, equipment: b.equipment, type: b.type, img: b.img, sec: b.sec });
       changed.push(cur);
     }
   }
@@ -418,6 +421,7 @@ function screenExForm(sc) {
   <main class="scroll pad">
     <label class="field"><span>Nombre</span><input type="text" value="${esc(d.name)}" data-in="exfName" maxlength="60" autocomplete="off" placeholder="Ej.: Remo Kroc"></label>
     <label class="field"><span>Grupo muscular principal</span><select class="select" data-ch="exfMuscle">${MUSCLES.includes(d.muscle) ? '' : '<option value="" selected disabled>Elige un grupo</option>'}${opt(MUSCLES, d.muscle)}</select></label>
+    <div class="field"><span>Músculos secundarios (opcional)</span><div class="chips wrap">${MUSCLES.filter((m) => m !== d.muscle).map((m) => `<button class="chip ${(d.sec || []).includes(m) ? 'on' : ''}" data-a="exfSec" data-v="${esc(m)}">${m}</button>`).join('')}</div><small class="muted">Cuentan como media serie en el resumen semanal.</small></div>
     <label class="field"><span>Material</span><select class="select" data-ch="exfEquip">${opt(EQUIPMENT, d.equipment)}</select></label>
     ${!sc.isNew ? `<button class="btn danger block" data-a="delExercise">Borrar ejercicio</button>` : ''}
   </main>`;
@@ -670,8 +674,11 @@ function weekData(off) {
       const done = e.sets.filter(validDone);
       if (!done.length) continue;
       sets += done.length;
-      const m = exMap.get(e.exerciseId)?.muscle || NO_MUSCLE;
+      // Método fraccional (Pelland et al., 2025): 1 por serie al músculo principal y 0,5 a cada secundario.
+      const x0 = exMap.get(e.exerciseId);
+      const m = x0?.muscle || NO_MUSCLE;
       muscles.set(m, (muscles.get(m) || 0) + done.length);
+      for (const sm of x0?.sec || []) if (sm !== m) muscles.set(sm, (muscles.get(sm) || 0) + done.length * 0.5);
       const x = exs.get(e.exerciseId) || { n: 0, best: null };
       x.n += done.length;
       for (const st of done) if (!x.best || (st.w || 0) > (x.best.w || 0) || ((st.w || 0) === (x.best.w || 0) && st.r > x.best.r)) x.best = st;
@@ -702,11 +709,11 @@ function weekView() {
     </div>
     <h2>Series por grupo muscular</h2>
     <div class="card">
-      ${rows.length ? rows.map(([m, n]) => `<div class="mrow"><span>${esc(m)}</span><span class="mbar"><i style="width:${(n / scale) * 100}%"></i><u style="left:${(VOLUME_REF / scale) * 100}%"></u></span><b>${n}</b></div>`).join('') : '<p class="muted small center">No hay series completadas esta semana.</p>'}
+      ${rows.length ? rows.map(([m, n]) => `<div class="mrow"><span>${esc(m)}</span><span class="mbar"><i style="width:${(n / scale) * 100}%"></i><u style="left:${(VOLUME_REF / scale) * 100}%"></u></span><b>${fmtSets(n)}</b></div>`).join('') : '<p class="muted small center">No hay series completadas esta semana.</p>'}
       ${rows.length ? `<div class="mlegend muted"><span class="mtick"></span>Referencia: ${VOLUME_REF} series semanales</div>` : ''}
       ${rows.length && missing.length ? `<p class="muted small">Sin series: ${missing.join(', ')}.</p>` : ''}
     </div>
-    <p class="muted small">Cada serie completada cuenta para el grupo muscular principal del ejercicio. La marca de ${VOLUME_REF} series es una referencia, no un objetivo: en el metaanálisis de Schoenfeld, Ogborn y Krieger (J Sports Sci, 2017), hacer 10 o más series semanales por músculo se asoció con más ganancia de masa muscular que hacer menos; los datos procedían sobre todo de personas no entrenadas.</p>
+    <p class="muted small">Cada serie completada cuenta 1 para el músculo principal del ejercicio y 0,5 para cada músculo secundario (por ejemplo, una serie de press de banca suma 1 a Pecho y 0,5 a Tríceps y a Hombros). Es el método «fraccional», el que mejor predijo la ganancia de músculo y fuerza en el metaanálisis de Pelland et al. (Sports Med, 2025). Los secundarios de cada ejercicio están en su ficha. La marca de ${VOLUME_REF} series es una referencia, no un objetivo: en el metaanálisis de Schoenfeld, Ogborn y Krieger (J Sports Sci, 2017), hacer 10 o más series semanales por músculo se asoció con más ganancia de masa muscular que hacer menos; los datos procedían sobre todo de personas no entrenadas.</p>
     ${exRows.length ? `<h2>Ejercicios</h2><div class="card">${exRows.map(([id, x]) => `<div class="kv"><span>${esc(exName(id))}</span><span class="muted small">${x.n} ${x.n === 1 ? 'serie' : 'series'} · máx. ${fmtKg(x.best.w || 0)} × ${x.best.r}</span></div>`).join('')}</div>` : ''}
     ${d.ws.length ? `<h2>Entrenos</h2>${d.ws.map(histCard).join('')}` : ''}`;
 }
@@ -754,10 +761,10 @@ function coachData(q) {
     const ms = findMuscles(ws);
     if (ms) {
       const n = ms.reduce((a, m) => a + (d.muscles.get(m) || 0), 0);
-      return { title: `Series de ${ms.length > 1 ? (ms.includes('Bíceps') ? 'brazo' : 'pierna') : ms[0].toLowerCase()} ${label}`, tag: 'Tus datos', paras: [`Has completado ${n} ${n === 1 ? 'serie' : 'series'}${ms.length > 1 ? ` (${ms.map((m) => `${m}: ${d.muscles.get(m) || 0}`).join(', ')})` : ''}.`], src: dataSrc, rel: ['volumen'] };
+      return { title: `Series de ${ms.length > 1 ? (ms.includes('Bíceps') ? 'brazo' : 'pierna') : ms[0].toLowerCase()} ${label}`, tag: 'Tus datos', paras: [`Has completado ${fmtSets(n)} ${setsWord(n)}${ms.length > 1 ? ` (${ms.map((m) => `${m}: ${fmtSets(d.muscles.get(m) || 0)}`).join(', ')})` : ''}.`, 'Las series de músculos secundarios cuentan como media serie (método fraccional de Pelland et al., 2025).'], src: dataSrc, rel: ['volumen'] };
     }
     const top = [...d.muscles.entries()].sort((a, b) => b[1] - a[1]);
-    return { title: `Resumen de ${label}`, tag: 'Tus datos', paras: [`${d.n} ${d.n === 1 ? 'entreno' : 'entrenos'}, ${d.sets} series, ${fmtDuration(d.ms)} y ${fmtInt(d.vol)} kg de volumen.`], bullets: top.map(([m, n]) => `${m}: ${n} ${n === 1 ? 'serie' : 'series'}`), src: dataSrc, rel: ['volumen'], link: 'week' };
+    return { title: `Resumen de ${label}`, tag: 'Tus datos', paras: [`${d.n} ${d.n === 1 ? 'entreno' : 'entrenos'}, ${d.sets} series, ${fmtDuration(d.ms)} y ${fmtInt(d.vol)} kg de volumen.`], bullets: top.map(([m, n]) => `${m}: ${fmtSets(n)} ${setsWord(n)}`), src: dataSrc, rel: ['volumen'], link: 'week' };
   }
   const ex = findExercise(q);
   // Récords de un ejercicio
@@ -924,6 +931,7 @@ function screenExDetail(sc) {
   return `${bar(esc(e.name), backBtn(), e.custom ? `<button class="btn-txt" data-a="editExercise" data-id="${e.id}">Editar</button>` : '', `${esc(e.muscle || NO_MUSCLE)} · ${esc(e.equipment)}`)}
   <main class="scroll pad">
     ${e.img ? `<figure class="ex-figure"><img src="${e.img}" alt="Posición inicial y final de ${esc(e.name)}"><figcaption class="muted">Posición inicial y final · Ilustración: Everkinetic, CC BY-SA 4.0</figcaption></figure>` : ''}
+    <div class="card muscles-card"><div class="kv"><span class="muted">Principal</span><span>${esc(e.muscle || NO_MUSCLE)}</span></div><div class="kv"><span class="muted">Secundarios</span><span>${e.sec?.length ? esc(e.sec.join(', ')) : 'Ninguno'}</span></div><p class="muted small">En el resumen semanal, cada serie suma 1 al principal y 0,5 a cada secundario.</p></div>
     <div class="seg">${metrics.map(([k, l]) => `<button class="${metric === k ? 'on' : ''}" data-a="metric" data-v="${k}">${l}</button>`).join('')}</div>
     <div class="card chart-card">${chartSVG(points, 'kg')}</div>
     ${metric === 'e1' ? '<p class="muted small">1RM estimado con la fórmula de Epley, solo con series de 10 repeticiones o menos.</p>' : ''}
@@ -1217,13 +1225,15 @@ const actions = {
     }
     pop();
   },
-  newExercise: () => push({ type: 'exForm', isNew: true, draft: { id: `c-${uid()}`, name: '', muscle: top()?.muscle || S.ui.libMuscle || MUSCLES[0], equipment: 'Otro', type: 'aislamiento', rest: null, custom: true } }),
+  newExercise: () => push({ type: 'exForm', isNew: true, draft: { id: `c-${uid()}`, name: '', muscle: top()?.muscle || S.ui.libMuscle || MUSCLES[0], sec: [], equipment: 'Otro', type: 'aislamiento', rest: null, custom: true } }),
+  exfSec: (el) => { const d = top().draft, v = el.dataset.v; d.sec = (d.sec || []).includes(v) ? d.sec.filter((m) => m !== v) : [...(d.sec || []), v]; render(); },
   editExercise: (el) => push({ type: 'exForm', isNew: false, draft: clone(exMap.get(el.dataset.id)) }),
   saveExercise: async () => {
     const d = top().draft;
     d.name = d.name.trim();
     if (!d.name) { toast('Ponle un nombre al ejercicio'); return; }
     if (!MUSCLES.includes(d.muscle)) { toast('Elige el grupo muscular principal'); return; }
+    d.sec = MUSCLES.filter((m) => m !== d.muscle && (d.sec || []).includes(m));
     if (S.exercises.some((e) => e.id !== d.id && norm(e.name) === norm(d.name))) { toast('Ya existe un ejercicio con ese nombre'); return; }
     await db.put('exercises', d);
     const i = S.exercises.findIndex((e) => e.id === d.id);
@@ -1480,7 +1490,7 @@ const changes = {
   pickEquip: (el) => { top().equip = el.value; refreshPicker(); },
   libEquip: (el) => { S.ui.libEquip = el.value; render(); },
   rSetRir: (el) => { top().draft.exercises[num(el, 'ei')].sets[num(el, 'si')].rir = el.value === '' ? null : Number(el.value); },
-  exfMuscle: (el) => { top().draft.muscle = el.value; },
+  exfMuscle: (el) => { const d = top().draft; d.muscle = el.value; d.sec = (d.sec || []).filter((m) => m !== d.muscle); render(); },
   exfEquip: (el) => { top().draft.equipment = el.value; },
   exRest: async (el) => {
     const ex = exMap.get(el.dataset.id);

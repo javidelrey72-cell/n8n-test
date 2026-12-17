@@ -44,6 +44,7 @@ python3 tools/build-everkinetic.py RUTA_A_everkinetic/data
 ## Fuentes de los cálculos
 
 - 1RM estimado: fórmula de Epley (1985), `peso × (1 + reps / 30)`, solo con series de 10 repeticiones o menos (Reynolds et al., *J Strength Cond Res* 2006;20(3):584-592).
+- Series por grupo muscular (resumen semanal): cada serie cuenta 1 para el músculo principal y 0,5 para cada secundario, el método «fraccional» de Pelland et al. (*Sports Med* 2025, doi:10.1007/s40279-025-02344-w). Los secundarios se asignan por patrón de movimiento solo en ejercicios compuestos; las fuentes de cada patrón están en `exercises.js` (`secondaryFor`).
 - Descanso por defecto de 90 s: el ACSM (2009) recomienda 1-2 min para cargas de 6-12 RM y 3-5 min para cargas de 1-6 RM (*Med Sci Sports Exerc* 2009;41(3):687-708).
 
 ## Asistente
