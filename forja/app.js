@@ -1,7 +1,8 @@
 import { db } from './db.js';
 import { BUILTIN, MUSCLES, EQUIPMENT } from './exercises.js';
+import { convertHevy } from './hevy-import.js';
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300];
 
 // ---------- Estado ----------
@@ -725,6 +726,8 @@ function tabSettings() {
       <p class="muted small">${lastB}</p>
       <label class="btn block file-btn">Importar copia de seguridad<input type="file" accept="application/json,.json" data-ch="import" hidden></label>
       <p class="muted small">Importar reemplaza todos los datos actuales por los del archivo.</p>
+      <label class="btn block file-btn">Importar entrenos de Hevy (CSV)<input type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" data-ch="importHevy" hidden></label>
+      <p class="muted small">En Hevy: Perfil → Ajustes → Export &amp; Import Data → Export Data → Entrenos. Guarda el archivo en Archivos y elígelo aquí. Se añaden a tu historial con su fecha y hora; no se borra nada y, si lo importas dos veces, no se duplican.</p>
       <button class="btn danger block" data-a="wipe">Borrar todos los datos</button>
     </div>
     <h2>Acerca de</h2>
@@ -1168,6 +1171,7 @@ const changes = {
   sound: (el) => { S.settings.sound = el.checked; saveSettings(); },
   vibrate: (el) => { S.settings.vibrate = el.checked; saveSettings(); },
   import: (el) => importData(el),
+  importHevy: (el) => importHevy(el),
 };
 
 function refreshPicker() {
@@ -1262,6 +1266,52 @@ async function importData(input) {
   } catch {
     alert('No se pudo importar: el archivo no es una copia válida de Forja.');
   }
+}
+
+async function importHevy(input) {
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  let res;
+  try {
+    res = convertHevy(await file.text(), S.exercises, new Set(S.workouts.map((w) => w.id)));
+  } catch (e) {
+    alert(`No se pudo leer el archivo: ${e.message || e}`);
+    return;
+  }
+  const { workouts, duplicates, newExercises, stats } = res;
+  if (!workouts.length) {
+    alert(duplicates ? `Los ${duplicates} entrenos de este archivo ya estaban importados.` : 'No se encontraron entrenos con series de peso y repeticiones en el archivo.');
+    return;
+  }
+  const first = Math.min(...workouts.map((w) => w.start)), last = Math.max(...workouts.map((w) => w.start));
+  const lines = [
+    `${workouts.length} entrenos, del ${fmtShortDate(first)} ${new Date(first).getFullYear()} al ${fmtShortDate(last)} ${new Date(last).getFullYear()}.`,
+    `${stats.matchedNames.size} ejercicios reconocidos.`,
+  ];
+  if (newExercises.length) lines.push(`${newExercises.length} ejercicios sin equivalente: se crearán como ejercicios propios con su nombre de Hevy.`);
+  if (duplicates) lines.push(`${duplicates} entrenos ya estaban importados y se saltarán.`);
+  if (stats.skippedNoReps) lines.push(`${stats.skippedNoReps} series sin repeticiones (cardio o por tiempo) no se importan.`);
+  if (!confirm(`Importar desde Hevy\n\n${lines.join('\n')}\n\n¿Añadirlos a tu historial?`)) return;
+  const fresh = new Set(workouts.map((w) => w.id));
+  const warm = workouts.reduce((n, w) => n + w.exercises.reduce((m, e) => m + e.sets.filter((x) => x.warmup).length, 0), 0);
+  const keepWarm = warm ? confirm(`Hay ${warm} series de calentamiento.\n\nAceptar: importarlas también.\nCancelar: dejarlas fuera (no cuentan para volumen ni récords).`) : true;
+  for (const w of workouts) {
+    for (const e of w.exercises) e.sets = e.sets.filter((x) => keepWarm || !x.warmup).map((x) => ({ w: x.w, r: x.r, done: true }));
+    w.exercises = w.exercises.filter((e) => e.sets.length);
+  }
+  const toSave = workouts.filter((w) => w.exercises.length && fresh.has(w.id));
+  if (newExercises.length) await db.putMany('exercises', newExercises);
+  await db.putMany('workouts', toSave);
+  S.exercises.push(...newExercises);
+  reindex();
+  S.workouts.push(...toSave);
+  sortWorkouts();
+  S.tab = 'history';
+  S.ui.histMode = 'cal';
+  S.stack = [];
+  render(true);
+  alert(`Importados ${toSave.length} entrenos de Hevy.${newExercises.length ? `\n\nEjercicios nuevos creados: ${newExercises.map((e) => e.name).join(', ')}.\nPuedes cambiarles el nombre en Ejercicios → (ejercicio) → Editar.` : ''}`);
 }
 
 // ---------- Service worker y actualizaciones ----------
