@@ -9,10 +9,12 @@ Sin dependencias ni paso de compilación: HTML, CSS y JavaScript.
 | `index.html` | Página de entrada |
 | `app.js` | Toda la lógica y las pantallas |
 | `db.js` | Guardado en IndexedDB |
-| `exercises.js`, `exercises-ek.js` | Biblioteca de 275 ejercicios (250 con ilustración) |
+| `coach.js` | Asistente sin conexión: base de conocimiento con fuentes citadas y buscador |
+| `hevy-import.js` | Importación del CSV exportado de Hevy |
+| `exercises.js`, `exercises-ek.js` | Biblioteca de 276 ejercicios (250 con ilustración) |
 | `img/ex/` | Ilustraciones de los ejercicios |
 | `tools/` | Script que genera las ilustraciones y la lista (no se publica) |
-| `styles.css` | Diseño (modo oscuro por defecto) |
+| `styles.css` | Diseño neutro (modo oscuro por defecto) |
 | `sw.js` | Service worker (modo offline) |
 | `manifest.webmanifest`, `icons/` | Instalación en la pantalla de inicio |
 
@@ -42,3 +44,7 @@ python3 tools/build-everkinetic.py RUTA_A_everkinetic/data
 
 - 1RM estimado: fórmula de Epley (1985), `peso × (1 + reps / 30)`, solo con series de 10 repeticiones o menos (Reynolds et al., *J Strength Cond Res* 2006;20(3):584-592).
 - Descanso por defecto de 90 s: el ACSM (2009) recomienda 1-2 min para cargas de 6-12 RM y 3-5 min para cargas de 1-6 RM (*Med Sci Sports Exerc* 2009;41(3):687-708).
+
+## Asistente
+
+No es un modelo de lenguaje: busca la pregunta en `coach.js`, donde cada respuesta resume un estudio o guía publicada y cita su fuente, o calcula la respuesta con los entrenos guardados. Si no hay respuesta verificada, lo dice. Para añadir un tema, añade una entrada a `KB` con su fuente.
