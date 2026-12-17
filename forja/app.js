@@ -4,7 +4,7 @@ import { convertHevy } from './hevy-import.js';
 import { search, byId, stems, stem, words, MIN_SCORE } from './coach.js';
 import { isNative, keepAwake, vibrate as nativeVibrate, syncRestNotification, shareJSON, statusBar } from './native.js';
 
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.9.0';
 const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300];
 
 // ---------- Estado ----------
@@ -221,6 +221,7 @@ const I = {
   check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  link: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
   coach: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>',
   send: '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
   trophy: '<svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>',
@@ -345,7 +346,8 @@ function tabTrain() {
 // ---------- Editor de rutina ----------
 function screenRoutine(sc) {
   const r = sc.draft;
-  const exs = r.exercises.map((e, ei) => `<div class="card ex-card">
+  const inf = ssInfo(r.exercises);
+  const exs = r.exercises.map((e, ei) => `<div class="card ex-card${ssCls(inf[ei])}">${ssTag(inf[ei])}
     <div class="ex-head">${thumb(e.exerciseId)}<b class="ex-title">${esc(exName(e.exerciseId))}</b>
       <div class="ex-tools">
         <button class="icon-btn" data-a="rMoveEx" data-ei="${ei}" data-d="-1" ${ei === 0 ? 'disabled' : ''} aria-label="Subir">${icon('up')}</button>
@@ -361,7 +363,7 @@ function screenRoutine(sc) {
       <button class="icon-btn" data-a="rDelSet" data-ei="${ei}" data-si="${si}" aria-label="Quitar serie">${icon('x')}</button>
     </div>`).join('')}
     <button class="btn block ghost" data-a="rAddSet" data-ei="${ei}">${icon('plus')}Añadir serie</button>
-  </div>`).join('');
+  </div>${ssJoin(r.exercises, ei, 'r')}`).join('');
   return `${bar(sc.isNew ? 'Nueva rutina' : 'Editar rutina', `<button class="btn-txt" data-a="back">Cancelar</button>`, `<button class="btn-txt strong" data-a="saveRoutine">Guardar</button>`)}
   <main class="scroll pad">
     <label class="field"><span>Nombre</span><input type="text" value="${esc(r.name)}" placeholder="Ej.: Push, Pierna…" data-in="rName" maxlength="60" autocomplete="off"></label>
@@ -431,8 +433,13 @@ function screenWorkout(sc) {
     if (!prevCache.has(exId)) prevCache.set(exId, exHistory(exId, edit ? w : null)[0]?.sets || []);
     return prevCache.get(exId);
   };
+  const inf = ssInfo(w.exercises);
   const exs = w.exercises.map((e, ei) => {
     const prev = prevOf(e.exerciseId);
+    const ssi = inf[ei];
+    const restUI = edit ? '' : ssi && !ssi.last
+      ? `<p class="muted small ss-note">Sin descanso: al marcar una serie, sigue con ${esc(exName(w.exercises[ei + 1].exerciseId))}.</p>`
+      : `${restSelect(e.exerciseId, `data-id="${e.exerciseId}"`)}${ssi ? '<p class="muted small ss-note">Descanso al terminar cada ronda de la superserie.</p>' : ''}`;
     const rows = e.sets.map((s, si) => {
       const p = prev[si];
       const phW = s.tw ?? p?.w ?? '';
@@ -449,7 +456,7 @@ function screenWorkout(sc) {
         <button class="check ${s.done ? 'on' : ''}" data-a="toggleDone" data-ei="${ei}" data-si="${si}" aria-label="Marcar serie">${icon('check')}</button>
       </div>${picker}`;
     }).join('');
-    return `<div class="card ex-card">
+    return `<div class="card ex-card${ssCls(ssi)}">${ssTag(ssi)}
       <div class="ex-head"><button class="ex-name" data-a="openExDetail" data-id="${e.exerciseId}">${thumb(e.exerciseId)}<span>${esc(exName(e.exerciseId))}</span></button>
         <div class="ex-tools">
           <button class="icon-btn" data-a="wMoveEx" data-ei="${ei}" data-d="-1" ${ei === 0 ? 'disabled' : ''} aria-label="Subir">${icon('up')}</button>
@@ -457,11 +464,11 @@ function screenWorkout(sc) {
           <button class="icon-btn danger" data-a="wDelEx" data-ei="${ei}" aria-label="Quitar ejercicio">${icon('x')}</button>
         </div></div>
       <textarea class="notes" rows="1" placeholder="Notas del ejercicio" data-in="exNotes" data-ei="${ei}">${esc(e.notes || '')}</textarea>
-      ${edit ? '' : restSelect(e.exerciseId, `data-id="${e.exerciseId}"`)}
+      ${restUI}
       <div class="set-grid w-grid head"><span>Nº</span><span><span class="lbl-full">Anterior</span><span class="lbl-short">Ant.</span></span><span>kg</span><span>Reps</span><span>RIR</span><span>✓</span></div>
       ${rows}
       <div class="row2"><button class="btn ghost" data-a="addSet" data-ei="${ei}">${icon('plus')}Serie</button><button class="btn ghost" data-a="delLastSet" data-ei="${ei}" ${e.sets.length ? '' : 'disabled'}>Quitar serie</button></div>
-    </div>`;
+    </div>${ssJoin(w.exercises, ei, 'w')}`;
   }).join('');
   const startStr = (() => { const d = new Date(w.start); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); })();
   const editFields = edit ? `<div class="row2">
@@ -504,9 +511,10 @@ function screenSummary(sc) {
   </main>`;
 }
 function workoutDetailList(w) {
-  return w.exercises.map((e) => {
+  const inf = ssInfo(w.exercises);
+  return w.exercises.map((e, ei) => {
     const sets = e.sets.filter(validDone);
-    return `<div class="card"><button class="ex-name" data-a="openExDetail" data-id="${e.exerciseId}">${thumb(e.exerciseId)}<span>${esc(exName(e.exerciseId))}</span></button>
+    return `<div class="card${ssCls(inf[ei])}">${ssTag(inf[ei])}<button class="ex-name" data-a="openExDetail" data-id="${e.exerciseId}">${thumb(e.exerciseId)}<span>${esc(exName(e.exerciseId))}</span></button>
       ${e.notes ? `<p class="note">${esc(e.notes)}</p>` : ''}
       ${sets.length ? sets.map((s, i) => `<div class="kv"><span class="muted">Serie ${i + 1}</span><span>${fmtKg(s.w || 0)} kg × ${s.r}${rirTxt(s)}</span></div>`).join('') : '<div class="muted small">Sin series completadas</div>'}
     </div>`;
@@ -1059,11 +1067,12 @@ function startWorkout(routine) {
     start: Date.now(),
     rest: null,
     exercises: routine
-      ? routine.exercises.filter((e) => exMap.has(e.exerciseId)).map((e) => ({
+      ? normalizeSS(routine.exercises.filter((e) => exMap.has(e.exerciseId)).map((e) => ({
         exerciseId: e.exerciseId,
+        ...ssKeep(e),
         notes: '',
         sets: (e.sets.length ? e.sets : [{ w: null, r: null }]).map((t) => ({ w: null, r: null, rir: null, done: false, tw: t.w ?? null, tr: t.r ?? null, trir: t.rir ?? null })),
-      }))
+      })))
       : [],
   };
   saveActiveNow();
@@ -1072,6 +1081,57 @@ function startWorkout(routine) {
   render(true);
 }
 function cleanSet(s) { return { w: s.w ?? null, r: s.r ?? null, rir: s.rir ?? null, done: !!s.done }; }
+
+// ---------- Superseries ----------
+// Ejercicios seguidos con el mismo `ss` forman una superserie: se hace una serie de cada uno, uno tras otro,
+// y el descanso empieza al terminar la serie del último. `ss` es solo un identificador del grupo.
+function normalizeSS(list) {
+  const seen = new Set();
+  for (let i = 0; i < list.length; i++) {
+    const id = list[i].ss;
+    if (!id || list[i - 1]?.ss === id) continue;
+    if (seen.has(id)) { const nid = uid(); for (let j = i; j < list.length && list[j].ss === id; j++) list[j].ss = nid; }
+    seen.add(list[i].ss);
+  }
+  for (let i = 0; i < list.length; i++) {
+    const id = list[i].ss;
+    if (id && list[i - 1]?.ss !== id && list[i + 1]?.ss !== id) delete list[i].ss;
+  }
+  return list;
+}
+function ssInfo(list) {
+  let n = 0;
+  return list.map((e, i) => {
+    if (!e.ss) return null;
+    const first = list[i - 1]?.ss !== e.ss;
+    if (first) n++;
+    return { letter: n <= 26 ? String.fromCharCode(64 + n) : String(n), first, last: list[i + 1]?.ss !== e.ss };
+  });
+}
+function ssLinkAt(list, i) {
+  const a = list[i], b = list[i + 1];
+  if (!a || !b) return;
+  const id = a.ss || b.ss || uid();
+  if (b.ss && b.ss !== id) { const old = b.ss; for (let j = i + 1; j < list.length && list[j].ss === old; j++) list[j].ss = id; }
+  a.ss = id; b.ss = id;
+  normalizeSS(list);
+}
+function ssUnlinkAt(list, i) {
+  const id = list[i]?.ss;
+  if (!id || list[i + 1]?.ss !== id) return;
+  const nid = uid();
+  for (let j = i + 1; j < list.length && list[j].ss === id; j++) list[j].ss = nid;
+  normalizeSS(list);
+}
+const ssKeep = (e) => (e.ss ? { ss: e.ss } : {});
+// Botón entre dos tarjetas para unirlas en superserie o separarlas.
+function ssJoin(list, i, t) {
+  if (i >= list.length - 1) return '';
+  const on = !!list[i].ss && list[i].ss === list[i + 1].ss;
+  return `<div class="ss-join ${on ? 'on' : ''}"><button class="ss-btn" data-a="${on ? 'ssUnlink' : 'ssLink'}" data-t="${t}" data-ei="${i}">${icon('link')}<span>${on ? 'Superserie · Separar' : 'Unir en superserie'}</span></button></div>`;
+}
+const ssCls = (inf) => (inf ? ` ss${inf.first ? ' ss-first' : ''}${inf.last ? ' ss-last' : ''}` : '');
+const ssTag = (inf) => (inf ? `<div class="ss-tag">Superserie ${inf.letter}</div>` : '');
 
 const actions = {
   back: () => pop(),
@@ -1112,12 +1172,15 @@ const actions = {
   startEmpty: () => startWorkout(null),
   rAddSet: (el) => { const e = top().draft.exercises[num(el, 'ei')]; const last = e.sets[e.sets.length - 1]; e.sets.push(last ? { ...last } : { w: null, r: null }); render(); },
   rDelSet: (el) => { top().draft.exercises[num(el, 'ei')].sets.splice(num(el, 'si'), 1); render(); },
-  rDelEx: (el) => { top().draft.exercises.splice(num(el, 'ei'), 1); render(); },
-  rMoveEx: (el) => { const a = top().draft.exercises, i = num(el, 'ei'), j = i + num(el, 'd'); [a[i], a[j]] = [a[j], a[i]]; render(); },
+  rDelEx: (el) => { const a = top().draft.exercises; a.splice(num(el, 'ei'), 1); normalizeSS(a); render(); },
+  rMoveEx: (el) => { const a = top().draft.exercises, i = num(el, 'ei'), j = i + num(el, 'd'); [a[i], a[j]] = [a[j], a[i]]; normalizeSS(a); render(); },
+  ssLink: (el) => { const w = el.dataset.t === 'w'; ssLinkAt(w ? curW().exercises : top().draft.exercises, num(el, 'ei')); if (w) touchW(); render(); },
+  ssUnlink: (el) => { const w = el.dataset.t === 'w'; ssUnlinkAt(w ? curW().exercises : top().draft.exercises, num(el, 'ei')); if (w) touchW(); render(); },
   saveRoutine: async () => {
     const sc = top(), r = sc.draft;
     r.name = r.name.trim();
     if (!r.name) { toast('Ponle un nombre a la rutina'); app.querySelector('[data-in="rName"]')?.focus(); return; }
+    normalizeSS(r.exercises);
     await db.put('routines', r);
     const i = S.routines.findIndex((x) => x.id === r.id);
     if (i >= 0) S.routines[i] = r; else S.routines.push(r);
@@ -1199,7 +1262,12 @@ const actions = {
       if (!(s.r > 0)) { toast('Escribe las repeticiones'); inR.focus(); return; }
       if (s.w == null) s.w = 0;
       s.done = true;
-      if (!isEditW()) { unlockAudio(); startRest(restFor(e.exerciseId)); }
+      if (!isEditW()) {
+        unlockAudio();
+        const ei = num(el, 'ei'), ssi = ssInfo(w.exercises)[ei];
+        if (ssi && !ssi.last) { S.active.rest = null; saveActive(); toast(`Ahora: ${exName(w.exercises[ei + 1].exerciseId)}`); }
+        else startRest(restFor(e.exerciseId));
+      }
     } else {
       s.done = false;
     }
@@ -1252,10 +1320,11 @@ const actions = {
     const w = curW(), ei = num(el, 'ei');
     if (!confirm(`¿Quitar ${exName(w.exercises[ei].exerciseId)} de este entreno?`)) return;
     w.exercises.splice(ei, 1);
+    normalizeSS(w.exercises);
     touchW();
     render();
   },
-  wMoveEx: (el) => { S.ui.rirOpen = null; const a = curW().exercises, i = num(el, 'ei'), j = i + num(el, 'd'); [a[i], a[j]] = [a[j], a[i]]; touchW(); render(); },
+  wMoveEx: (el) => { S.ui.rirOpen = null; const a = curW().exercises, i = num(el, 'ei'), j = i + num(el, 'd'); [a[i], a[j]] = [a[j], a[i]]; normalizeSS(a); touchW(); render(); },
   restAdj: (el) => {
     const r = S.active?.rest;
     if (!r) return;
@@ -1289,7 +1358,7 @@ const actions = {
       routineId: a.routineId,
       start: a.start,
       end: Date.now(),
-      exercises: a.exercises.map((e) => ({ exerciseId: e.exerciseId, notes: (e.notes || '').trim(), sets: e.sets.filter(validDone).map(cleanSet) })).filter((e) => e.sets.length),
+      exercises: normalizeSS(a.exercises.map((e) => ({ exerciseId: e.exerciseId, ...ssKeep(e), notes: (e.notes || '').trim(), sets: e.sets.filter(validDone).map(cleanSet) })).filter((e) => e.sets.length)),
     };
     await db.put('workouts', w);
     S.workouts.push(w);
@@ -1334,7 +1403,7 @@ const actions = {
     const w = {
       ...d,
       name: (d.name || '').trim() || 'Entreno',
-      exercises: d.exercises.map((e) => ({ exerciseId: e.exerciseId, notes: (e.notes || '').trim(), sets: e.sets.map(cleanSet) })),
+      exercises: normalizeSS(d.exercises.map((e) => ({ exerciseId: e.exerciseId, ...ssKeep(e), notes: (e.notes || '').trim(), sets: e.sets.map(cleanSet) }))),
     };
     await db.put('workouts', w);
     const i = S.workouts.findIndex((x) => x.id === w.id);
@@ -1356,7 +1425,7 @@ const actions = {
       name: w.name,
       notes: '',
       order: Math.max(0, ...S.routines.map((x) => x.order + 1)),
-      exercises: w.exercises.map((e) => ({ exerciseId: e.exerciseId, sets: e.sets.filter(validDone).map((s) => ({ w: s.w ?? null, r: s.r, rir: s.rir ?? null })) })),
+      exercises: normalizeSS(w.exercises.map((e) => ({ exerciseId: e.exerciseId, ...ssKeep(e), sets: e.sets.filter(validDone).map((s) => ({ w: s.w ?? null, r: s.r, rir: s.rir ?? null })) }))),
     };
     await db.put('routines', r);
     S.routines.push(r);
