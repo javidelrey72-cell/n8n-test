@@ -17,6 +17,7 @@ Sin dependencias ni paso de compilación: HTML, CSS y JavaScript.
 | `styles.css` | Diseño neutro (modo oscuro por defecto) |
 | `sw.js` | Service worker (modo offline) |
 | `manifest.webmanifest`, `icons/` | Instalación en la pantalla de inicio |
+| `native.js` | Funciones de la app de iPhone (repositorio forja, carpeta `ios/`); en la web no hace nada |
 
 ## Probar en el ordenador
 
