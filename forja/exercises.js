@@ -73,6 +73,7 @@ const RAW = [
   ['sentadilla-goblet', 'Sentadilla goblet', 'Cuádriceps', M, C],
   ['sentadilla-multipower', 'Sentadilla en multipower', 'Cuádriceps', SM, C],
   ['sentadilla-hack', 'Sentadilla hack', 'Cuádriceps', MQ, C],
+  ['sentadilla-pendular', 'Sentadilla pendular', 'Cuádriceps', MQ, C],
   ['prensa', 'Prensa de piernas', 'Cuádriceps', MQ, C],
   ['extension-cuadriceps', 'Extensión de cuádriceps', 'Cuádriceps', MQ, A],
   ['zancadas', 'Zancadas con mancuernas', 'Cuádriceps', M, C],
