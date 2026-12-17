@@ -1,7 +1,7 @@
 import { db } from './db.js';
 import { BUILTIN, MUSCLES, EQUIPMENT } from './exercises.js';
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300];
 
 // ---------- Estado ----------
@@ -13,7 +13,7 @@ const S = {
   active: null,
   tab: 'train',
   stack: [],
-  ui: { routineMenu: null, libQ: '', libMuscle: '', libEquip: '', exMode: 'lib' },
+  ui: { routineMenu: null, libQ: '', libMuscle: '', libEquip: '', exMode: 'lib', histMode: 'list', calMonth: null, calYear: null, calDay: null },
   persisted: null,
 };
 let exMap = new Map();
@@ -238,6 +238,8 @@ function render(navigated = false) {
   const sc = app.querySelector('.scroll');
   if (sc && !navigated && key === lastKey) sc.scrollTop = keep;
   lastKey = key;
+  const heat = app.querySelector('[data-heat="now"]');
+  if (heat) { const t = heat.querySelector('.hc.today'); heat.scrollLeft = t ? t.parentElement.offsetLeft - heat.clientWidth + 60 : heat.scrollWidth; }
   updateClocks();
 }
 
@@ -455,20 +457,133 @@ function workoutDetailList(w) {
 }
 
 // ---------- Pestaña: Historial ----------
-function tabHistory() {
-  if (!S.workouts.length) return `${bar('Historial')}<main class="scroll pad"><div class="empty">Cuando termines tu primer entreno aparecerá aquí.</div></main>`;
-  let html = '', month = '';
+// ---------- Pestaña: Historial (lista y calendario) ----------
+const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
+const keyDate = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m, d); };
+function startOfWeek(t) {
+  const d = new Date(t);
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); // la semana empieza el lunes
+  return x;
+}
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+function workoutsByDay() {
+  const map = new Map();
   for (const w of S.workouts) {
-    const m = new Date(w.start).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
-    if (m !== month) { month = m; html += `<h2 class="month">${cap(m)}</h2>`; }
-    const names = [...new Set(w.exercises.map((e) => exName(e.exerciseId)))];
-    html += `<button class="card hist" data-a="openWorkoutDetail" data-id="${w.id}">
-      <div class="hist-top"><b>${esc(w.name)}</b><span class="muted small">${cap(fmtDate(w.start))}</span></div>
-      <div class="hist-stats"><span>⏱ ${fmtDuration(w.end - w.start)}</span><span>${fmtInt(workoutVolume(w))} kg</span><span>${workoutSets(w)} series</span></div>
-      <div class="muted small">${esc(names.slice(0, 5).join(' · '))}${names.length > 5 ? ` · +${names.length - 5}` : ''}</div>
-    </button>`;
+    const k = dayKey(w.start);
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(w);
   }
-  return `${bar('Historial', '', '', `${S.workouts.length} entrenos`)}<main class="scroll pad">${html}</main>`;
+  return map;
+}
+function sumUp(ws) {
+  return { n: ws.length, vol: ws.reduce((a, w) => a + workoutVolume(w), 0), ms: ws.reduce((a, w) => a + (w.end - w.start), 0) };
+}
+function histCard(w) {
+  const names = [...new Set(w.exercises.map((e) => exName(e.exerciseId)))];
+  return `<button class="card hist" data-a="openWorkoutDetail" data-id="${w.id}">
+    <div class="hist-top"><b>${esc(w.name)}</b><span class="muted small">${cap(fmtDate(w.start))}</span></div>
+    <div class="hist-stats"><span>⏱ ${fmtDuration(w.end - w.start)}</span><span>${fmtInt(workoutVolume(w))} kg</span><span>${workoutSets(w)} series</span></div>
+    <div class="muted small">${esc(names.slice(0, 5).join(' · '))}${names.length > 5 ? ` · +${names.length - 5}` : ''}</div>
+  </button>`;
+}
+function weekStrip(map) {
+  const mon = startOfWeek(Date.now());
+  const today = dayKey(Date.now());
+  const days = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
+  const ws = days.flatMap((d) => map.get(dayKey(d)) || []);
+  const t = sumUp(ws);
+  const prev = sumUp(Array.from({ length: 7 }, (_, i) => map.get(dayKey(addDays(mon, i - 7))) || []).flat());
+  return `<div class="card week">
+    <div class="week-head"><b>Esta semana</b><span class="muted small">${t.n} ${t.n === 1 ? 'entreno' : 'entrenos'} · ${fmtInt(t.vol)} kg</span></div>
+    <div class="week-days">${days.map((d, i) => {
+      const k = dayKey(d), n = (map.get(k) || []).length;
+      return `<button class="wday ${n ? 'on' : ''} ${k === today ? 'today' : ''}" data-a="calPick" data-k="${k}"><small>${DAY_LETTERS[i]}</small><b>${d.getDate()}</b></button>`;
+    }).join('')}</div>
+    <div class="muted small">Semana pasada: ${prev.n} ${prev.n === 1 ? 'entreno' : 'entrenos'} · ${fmtInt(prev.vol)} kg</div>
+  </div>`;
+}
+function monthView(map) {
+  const now = new Date();
+  const { y, m } = S.ui.calMonth || { y: now.getFullYear(), m: now.getMonth() };
+  const first = new Date(y, m, 1);
+  const offset = (first.getDay() + 6) % 7;
+  const nDays = new Date(y, m + 1, 0).getDate();
+  const today = dayKey(Date.now());
+  let cells = '';
+  for (let i = 0; i < offset; i++) cells += '<span class="cday blank"></span>';
+  const monthWs = [];
+  for (let d = 1; d <= nDays; d++) {
+    const k = `${y}-${m}-${d}`, ws = map.get(k) || [];
+    monthWs.push(...ws);
+    cells += `<button class="cday ${ws.length ? 'on' : ''} ${k === today ? 'today' : ''} ${k === S.ui.calDay ? 'sel' : ''}" data-a="calPick" data-k="${k}">${d}${ws.length > 1 ? `<i>${ws.length}</i>` : ''}</button>`;
+  }
+  const t = sumUp(monthWs);
+  const title = cap(first.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }));
+  let below;
+  if (S.ui.calDay && keyDate(S.ui.calDay).getMonth() === m && keyDate(S.ui.calDay).getFullYear() === y) {
+    const ws = map.get(S.ui.calDay) || [];
+    below = `<h2>${cap(fmtDate(keyDate(S.ui.calDay)))}</h2>${ws.length ? ws.map(histCard).join('') : '<div class="empty">Ese día no entrenaste.</div>'}`;
+  } else {
+    below = '<p class="muted small center">Toca un día para ver sus entrenos.</p>';
+  }
+  return `<div class="card cal">
+    <div class="cal-nav"><button class="icon-btn" data-a="calNav" data-d="-1" aria-label="Mes anterior">${icon('back')}</button><b>${title}</b><button class="icon-btn flip" data-a="calNav" data-d="1" aria-label="Mes siguiente">${icon('back')}</button></div>
+    <div class="cal-grid">${DAY_LETTERS.map((l) => `<span class="cal-dow">${l}</span>`).join('')}${cells}</div>
+    <div class="cal-sum"><span><b>${t.n}</b> ${t.n === 1 ? 'entreno' : 'entrenos'}</span><span><b>${fmtDuration(t.ms)}</b></span><span><b>${fmtInt(t.vol)}</b> kg</span></div>
+  </div>${below}`;
+}
+function yearView(map) {
+  const y = S.ui.calYear ?? new Date().getFullYear();
+  const start = startOfWeek(new Date(y, 0, 1));
+  const end = new Date(y, 11, 31);
+  const today = dayKey(Date.now());
+  let cols = '', labels = '', c = 0, yearWs = [];
+  const activeWeeks = new Set();
+  for (let wk = start; wk <= end; wk = addDays(wk, 7), c++) {
+    let col = '';
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(wk, i), k = dayKey(d);
+      if (d.getFullYear() !== y) { col += '<span class="hc out"></span>'; continue; }
+      const ws = map.get(k) || [];
+      if (ws.length) { yearWs.push(...ws); activeWeeks.add(c); }
+      if (d.getDate() === 1) labels += `<span style="grid-column:${c + 1} / span 4">${MONTHS_SHORT[d.getMonth()]}</span>`;
+      col += `<button class="hc ${ws.length > 1 ? 'l2' : ws.length ? 'l1' : ''} ${k === today ? 'today' : ''}" data-a="calPick" data-k="${k}" aria-label="${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}: ${ws.length} entrenos"></button>`;
+    }
+    cols += `<div class="hcol">${col}</div>`;
+  }
+  const t = sumUp(yearWs);
+  return `<div class="card year">
+    <div class="cal-nav"><button class="icon-btn" data-a="yearNav" data-d="-1" aria-label="Año anterior">${icon('back')}</button><b>Año ${y}</b><button class="icon-btn flip" data-a="yearNav" data-d="1" aria-label="Año siguiente">${icon('back')}</button></div>
+    <div class="heat-scroll" data-heat="${y === new Date().getFullYear() ? 'now' : 'start'}">
+      <div class="heat-labels" style="grid-template-columns:repeat(${c}, 12px)">${labels}</div>
+      <div class="heat">${cols}</div>
+    </div>
+    <div class="heat-legend muted small"><span>Sin entreno</span><span class="hc"></span><span class="hc l1"></span><span class="hc l2"></span><span>2 o más</span></div>
+    <div class="cal-sum"><span><b>${t.n}</b> ${t.n === 1 ? 'entreno' : 'entrenos'}</span><span><b>${activeWeeks.size}</b> ${activeWeeks.size === 1 ? 'semana activa' : 'semanas activas'}</span><span><b>${fmtInt(t.vol)}</b> kg</span></div>
+  </div>`;
+}
+function tabHistory() {
+  const map = workoutsByDay();
+  const cal = S.ui.histMode === 'cal';
+  const seg = `<div class="seg"><button class="${!cal ? 'on' : ''}" data-a="histMode" data-v="list">Lista</button><button class="${cal ? 'on' : ''}" data-a="histMode" data-v="cal">Calendario</button></div>`;
+  let body;
+  if (cal) {
+    body = monthView(map) + '<h2>Tu año</h2>' + yearView(map);
+  } else if (!S.workouts.length) {
+    body = '<div class="empty">Cuando termines tu primer entreno aparecerá aquí.</div>';
+  } else {
+    let html = '', month = '';
+    for (const w of S.workouts) {
+      const m = new Date(w.start).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+      if (m !== month) { month = m; html += `<h2 class="month">${cap(m)}</h2>`; }
+      html += histCard(w);
+    }
+    body = html;
+  }
+  return `${bar('Historial', '', '', `${S.workouts.length} entrenos`)}<main class="scroll pad">${weekStrip(map)}${seg}${body}</main>`;
 }
 function screenWorkoutDetail(sc) {
   const w = S.workouts.find((x) => x.id === sc.id);
@@ -942,6 +1057,23 @@ const actions = {
   discardWorkout2: async () => { S.active = null; await saveActiveNow(); S.stack = []; render(true); },
   closeSummary: () => { S.stack = []; S.tab = 'history'; render(true); },
   // Historial
+  histMode: (el) => { S.ui.histMode = el.dataset.v; render(); },
+  calPick: (el) => {
+    const k = el.dataset.k, d = keyDate(k);
+    S.ui.histMode = 'cal';
+    S.ui.calDay = S.ui.calDay === k ? null : k;
+    S.ui.calMonth = { y: d.getFullYear(), m: d.getMonth() };
+    render();
+  },
+  calNav: (el) => {
+    const now = new Date();
+    const cur = S.ui.calMonth || { y: now.getFullYear(), m: now.getMonth() };
+    const d = new Date(cur.y, cur.m + num(el, 'd'), 1);
+    S.ui.calMonth = { y: d.getFullYear(), m: d.getMonth() };
+    S.ui.calDay = null;
+    render();
+  },
+  yearNav: (el) => { S.ui.calYear = (S.ui.calYear ?? new Date().getFullYear()) + num(el, 'd'); render(); },
   openWorkoutDetail: (el) => push({ type: 'workoutDetail', id: el.dataset.id }),
   editWorkout: (el) => {
     const w = S.workouts.find((x) => x.id === el.dataset.id);
